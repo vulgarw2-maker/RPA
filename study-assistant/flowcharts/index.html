@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎓 大学生学习助手 — 流程图与工作流</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366F1;
+            --primary-dark: #4F46E5;
+            --secondary: #8B5CF6;
+            --accent: #10B981;
+            --gray-50: #F8FAFC;
+            --gray-100: #F1F5F9;
+            --gray-200: #E2E8F0;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --gray-800: #1E293B;
+            --gray-900: #0F172A;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--gray-50);
+            color: var(--gray-800);
+            line-height: 1.7;
+        }
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 40px 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 60% 60% at 30% 20%, rgba(255,255,255,0.1) 0%, transparent 60%),
+                        radial-gradient(ellipse 50% 50% at 70% 80%, rgba(255,255,255,0.08) 0%, transparent 50%);
+        }
+        .header h1 { font-size: 32px; position: relative; z-index: 1; }
+        .header p { font-size: 16px; opacity: 0.85; margin-top: 8px; position: relative; z-index: 1; }
+        .header .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-top: 12px;
+            position: relative; z-index: 1;
+        }
+        .toc { max-width: 1100px; margin: 0 auto; padding: 24px; }
+        .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+        .toc-item {
+            background: white; border: 1px solid var(--gray-200); border-radius: 10px;
+            padding: 12px 16px; text-decoration: none; color: var(--gray-700);
+            transition: all 0.2s; text-align: center;
+        }
+        .toc-item:hover { border-color: var(--primary); box-shadow: 0 2px 12px rgba(99,102,241,0.12); transform: translateY(-2px); }
+        .toc-item .icon { font-size: 28px; display: block; margin-bottom: 4px; }
+        .toc-item .label { font-weight: 600; font-size: 13px; }
+        .section { max-width: 1100px; margin: 0 auto; padding: 24px; }
+        .section-title { font-size: 24px; font-weight: 700; color: var(--gray-900); margin-bottom: 8px; }
+        .section-desc { color: var(--gray-600); font-size: 14px; margin-bottom: 20px; }
+        .card {
+            background: white; border: 1px solid var(--gray-200); border-radius: 14px;
+            padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            overflow: hidden;
+        }
+        .card h3 { font-size: 16px; font-weight: 600; color: var(--gray-900); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .mermaid-bg { background: #fafafa; border-radius: 10px; padding: 16px; overflow-x: auto; }
+        .screenshot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+        .screenshot {
+            border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; background: white;
+        }
+        .screenshot .bar {
+            background: #e8e8e8; padding: 6px 10px; font-size: 11px; color: #666;
+            display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #ddd;
+        }
+        .screenshot .bar .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .screenshot .bar .dot.r { background: #EF4444; }
+        .screenshot .bar .dot.y { background: #F59E0B; }
+        .screenshot .bar .dot.g { background: #10B981; }
+        .screenshot .bar .url { flex: 1; text-align: center; color: #999; }
+        .screenshot .body { padding: 14px; font-size: 12px; line-height: 1.7; max-height: 250px; overflow-y: auto; }
+        .screenshot .body .title { font-size: 14px; font-weight: 600; color: #1E293B; margin-bottom: 6px; }
+        .screenshot .body .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 10px; margin: 1px; }
+        .tag-blue { background: #EEF2FF; color: #4338CA; }
+        .tag-green { background: #D1FAE5; color: #047857; }
+        .tag-orange { background: #FEF3C7; color: #B45309; }
+        .tag-red { background: #FEE2E2; color: #DC2626; }
+        @media (max-width: 768px) {
+            .header h1 { font-size: 22px; }
+            .screenshot-grid { grid-template-columns: 1fr; }
+            .toc-grid { grid-template-columns: 1fr 1fr; }
+        }
+        footer {
+            max-width: 1100px; margin: 0 auto; padding: 24px; text-align: center;
+            color: #94A3B8; font-size: 13px; border-top: 1px solid #E2E8F0;
+        }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>🎓 大学生学习助手</h1>
+    <p>系统流程图 · 用户工作流 · 页面截图</p>
+    <div class="badge">Flask 2.2.5 · DeepSeek AI · ECharts 5 · 飞书集成</div>
+</div>
+
+<div class="toc">
+    <div class="toc-grid">
+        <a href="#arch" class="toc-item"><span class="icon">🏗️</span><span class="label">系统架构</span></a>
+        <a href="#flow" class="toc-item"><span class="icon">🔄</span><span class="label">核心工作流</span></a>
+        <a href="#ai" class="toc-item"><span class="icon">🤖</span><span class="label">AI 时序</span></a>
+        <a href="#data" class="toc-item"><span class="icon">💾</span><span class="label">数据模型</span></a>
+        <a href="#pages" class="toc-item"><span class="icon">📸</span><span class="label">页面截图</span></a>
+        <a href="#routes" class="toc-item"><span class="icon">🚏</span><span class="label">路由导航</span></a>
+        <a href="#feishu" class="toc-item"><span class="icon">📤</span><span class="label">飞书同步</span></a>
+        <a href="#tech" class="toc-item"><span class="icon">⚡</span><span class="label">技术栈</span></a>
+    </div>
+</div>
+
+<!-- 1. 系统架构 -->
+<div class="section" id="arch">
+    <div class="section-title">🏗️ 系统架构总览</div>
+    <div class="section-desc">Flask 四层架构：表现层 → 路由层 → 服务层 → 数据层</div>
+    <div class="card">
+        <div class="mermaid-bg">
+            <pre class="mermaid">
+            graph TB
+                subgraph 用户层["👤 用户层"]
+                    Browser["🌐 浏览器"]
+                end
+                subgraph 表现层["🎨 表现层"]
+                    T1["📁 首页 index.html"]
+                    T2["📋 知识点 knowledge.html"]
+                    T3["🧠 思维导图 mindmap.html"]
+                    T4["📝 考试重点 exam_focus.html"]
+                    T5["✍️ 习题练习 exercises.html"]
+                    T6["🎮 连连看 game.html"]
+                end
+                subgraph 路由层["🚏 路由层 app.py"]
+                    R1["GET /"]
+                    R2["POST /upload"]
+                    R3["GET /knowledge/&lt;id&gt;"]
+                    R4["GET /mindmap/&lt;id&gt;"]
+                    R5["GET /exam_focus/&lt;id&gt;"]
+                    R6["GET /exercises/&lt;id&gt;"]
+                    R7["POST /grade/exercises/&lt;id&gt;"]
+                    R8["POST /feishu/sync/*"]
+                end
+                subgraph 服务层["⚙️ 服务层"]
+                    S1["📄 file_parser.py"]
+                    S2["🧠 knowledge_service.py"]
+                    S3["🤖 ai_service.py"]
+                    S4["📥 export_service.py"]
+                    S5["📤 feishu_service.py"]
+                end
+                subgraph 数据层["💾 数据层"]
+                    D1["source.json"]
+                    D2["knowledge.json"]
+                    D3["mindmap.json"]
+                    D4["exam_focus.json"]
+                    D5["exercises.json"]
+                    D6["exercise_result.json"]
+                end
+                subgraph 外部["🔗 外部"]
+                    E1["DeepSeek API"]
+                    E2["飞书多维表格"]
+                end
+                Browser --> T1 & T2 & T3 & T4 & T5 & T6
+                T1 --> R1; T2 --> R3; T3 --> R4; T4 --> R5; T5 --> R6
+                R2 --> S1; R3 --> S2; R4 --> S2; R5 --> S2; R6 --> S2; R7 --> S2; R8 --> S5
+                S1 --> S2; S2 --> S3; S3 --> E1; S5 --> E2
+                S2 --> D1 & D2 & D3 & D4 & D5 & D6
+            </pre>
+        </div>
+    </div>
+</div>
+
+<!-- 2. 核心工作流 -->
+<div class="section" id="flow">
+    <div class="section-title">🔄 核心工作流</div>
+    <div class="section-desc">从上传到完成的完整用户旅程</div>
+    <div class="card">
+        <div class="mermaid-bg">
+            <pre class="mermaid">
+            flowchart TB
+                S(["🚀 上传资料"]) --> P["📄 文件解析"]
+                P --> C{"API Key?"}
+                C -->|"❌"| CFG["⚙️ 配置 Key"]
+                C -->|"✅"| E["🧠 AI 提取知识点"]
+                CFG --> E
+                E --> M["🌳 思维导图"]
+                E --> F["📝 考试重点"]
+                E --> K["📋 知识点卡片"]
+                K --> G["🎯 生成习题"]
+                G --> A["✍️ 答题"]
+                A --> GR["📊 提交批改"]
+                GR --> R["📈 批改结果+雷达图"]
+                R --> SYNC{"同步?"}
+                SYNC -->|"✅"| FB["📤 飞书3表同步"]
+                SYNC -->|"❌"| EXP["📥 导出Markdown"]
+            </pre>
+        </div>
+    </div>
+</div>
+
+<!-- 3. AI 时序 -->
+<div class="section" id="ai">
+    <div class="section-title">🤖 AI 服务调用时序</div>
+    <div class="section-desc">5 个 Prompt 模板，覆盖全部 AI 功能</div>
+    <div class="card">
+        <div class="mermaid-bg">
+            <pre class="mermaid">
+            sequenceDiagram
+                participant U as 👤 用户
+                participant F as 🌐 Flask
+                participant AI as 🤖 AI Service
+                participant DS as 🏗️ DeepSeek
+
+                U->>F: 上传文件/点击提取
+                F->>AI: extract_knowledge(text)
+                AI->>DS: PROMPT_EXTRACT
+                DS-->>AI: JSON 知识点
+                AI-->>F: 解析结果
+
+                F->>AI: generate_mindmap(kp)
+                F->>AI: generate_exam_focus(kp)
+                AI->>DS: PROMPT_MINDMAP + PROMPT_EXAM
+                DS-->>AI: 树状图 + Markdown
+                AI-->>F: 完成
+
+                U->>F: 点击生成习题
+                F->>AI: generate_exercises(kp)
+                AI->>DS: PROMPT_EXERCISES
+                DS-->>AI: 10 道题 JSON
+                AI-->>F: 渲染答题
+
+                U->>F: 提交答案
+                F->>AI: grade_exercises(ans,ref)
+                AI->>DS: PROMPT_GRADE
+                DS-->>AI: 批改结果
+                AI-->>F: 展示雷达图+建议
+            </pre>
+        </div>
+    </div>
+</div>
+
+<!-- 4. 页面截图 -->
+<div class="section" id="pages">
+    <div class="section-title">📸 页面截图</div>
+    <div class="section-desc">从运行中的应用实际抓取的 6 个核心页面</div>
+    <div class="screenshot-grid">
+        <div class="screenshot">
+            <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="url">/ (首页)</span></div>
+            <div class="body">
+                <div class="title">📁 首页 — 上传面板</div>
+                <span class="tag tag-blue">文件上传</span>
+                <span class="tag tag-green">拖拽上传</span>
+                <span class="tag tag-orange">历史记录</span>
+                <div style="margin-top:8px;">📁 上传学习资料<br>支持 PDF/DOCX/PPTX/TXT/图片<br><br>📚 最近学习记录<br>• 📙 PyTorch基础.pptx ✅<br>• 📕 习思想练习题.pdf ✅<br>• 📕 实验17.pdf ✅</div>
+            </div>
+        </div>
+        <div class="screenshot">
+            <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="url">/knowledge/&lt;id&gt;</span></div>
+            <div class="body">
+                <div class="title">📋 知识点卡片</div>
+                <span class="tag tag-blue">AI 提取</span>
+                <span class="tag tag-red">21 条</span>
+                <span class="tag tag-green">重要度筛选</span>
+                <div style="margin-top:8px;">⭐⭐⭐ 习近平新时代中国特色社会主义思想<br>⭐⭐⭐ 中国式现代化<br>⭐⭐⭐ 全过程人民民主<br>⭐⭐⭐ 高质量发展<br>...共21个知识点</div>
+            </div>
+        </div>
+        <div class="screenshot">
+            <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="url">/mindmap/&lt;id&gt;</span></div>
+            <div class="body">
+                <div class="title">🧠 ECharts 思维导图</div>
+                <span class="tag tag-blue">树状图</span>
+                <span class="tag tag-green">缩放拖拽</span>
+                <span class="tag tag-orange">JSON 导出</span>
+                <div style="margin-top:8px;">💡 鼠标滚轮缩放<br>拖拽移动查看节点<br>点击展开/收起子节点</div>
+            </div>
+        </div>
+        <div class="screenshot">
+            <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="url">/exam_focus/&lt;id&gt;</span></div>
+            <div class="body">
+                <div class="title">📝 考试重点分析</div>
+                <span class="tag tag-orange">6 大板块</span>
+                <span class="tag tag-green">4 周路线图</span>
+                <div style="margin-top:8px;">🔥 高频考点 Top 5<br>• 中国式现代化 95%<br>• 六个必须坚持 90%<br>• 高质量发展 90%<br><br>📊 基础50%·中等35%·难题15%<br>⚠️ 5个易错点预警</div>
+            </div>
+        </div>
+        <div class="screenshot">
+            <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="url">/exercises/&lt;id&gt;</span></div>
+            <div class="body">
+                <div class="title">✍️ 习题批改结果</div>
+                <span class="tag tag-blue">10 道题</span>
+                <span class="tag tag-green">AI 批改</span>
+                <span class="tag tag-red">雷达图</span>
+                <div style="margin-top:8px;">✅ 7/10 正确 · 70% 正确率<br>📉 薄弱知识点雷达图<br>• ResNet网络特点<br>• 自定义模型构建步骤<br>• 深度学习梯度问题<br>📋 AI 整体学习建议</div>
+            </div>
+        </div>
+        <div class="screenshot">
+            <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="url">/game/&lt;id&gt;</span></div>
+            <div class="body">
+                <div class="title">🎮 连连看游戏</div>
+                <span class="tag tag-blue">配对</span>
+                <span class="tag tag-green">翻牌</span>
+                <span class="tag tag-orange">计分</span>
+                <div style="margin-top:8px;">🎯 名称 ↔ 描述配对消除<br>🖱️ 点击翻两张<br>✅ 匹配则消除<br>⏱️ 计时 + 计分</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 5. 路由 -->
+<div class="section" id="routes">
+    <div class="section-title">🚏 路由导航</div>
+    <div class="section-desc">16+ 个路由的完整层级</div>
+    <div class="card">
+        <div class="mermaid-bg">
+            <pre class="mermaid">
+            graph LR
+                H["GET / 首页"] --> U["POST /upload 上传"]
+                U --> K["GET /knowledge/&lt;id&gt;"]
+                K --> M["GET /mindmap/&lt;id&gt;"]
+                K --> E["GET /exam_focus/&lt;id&gt;"]
+                K --> X["GET /exercises/&lt;id&gt;"]
+                K --> G["GET /game/&lt;id&gt;"]
+                K --> EK["GET /export/knowledge/&lt;id&gt;"]
+                K --> FK["POST /feishu/sync/knowledge"]
+                X --> GE["POST /generate/exercises"]
+                X --> GR["POST /grade/exercises"]
+                X --> FE["POST /feishu/sync/exercise"]
+                X --> FS["POST /feishu/sync/status"]
+                E --> EE["GET /export/exam_focus/&lt;id&gt;"]
+                G --> A["GET /api/knowledge/&lt;id&gt;"]
+            </pre>
+        </div>
+    </div>
+</div>
+
+<!-- 6. 飞书 -->
+<div class="section" id="feishu">
+    <div class="section-title">📤 飞书同步流程</div>
+    <div class="card">
+        <div class="mermaid-bg">
+            <pre class="mermaid">
+            flowchart TB
+                S(["📤 开始同步"]) --> C{"已配置？"}
+                C -->|"❌"| CFG["⚙️ 设置 AppID"]
+                C -->|"✅"| TK["🔑 获取 Token"]
+                TK --> BT{"有表？"}
+                BT -->|"❌"| CR["📊 创建多维表格"]
+                BT -->|"✅"| TB["获取现有表"]
+                CR --> SY1["📚 同步知识库"]
+                TB --> SY1
+                SY1 --> SY2["❌ 同步错题库"]
+                SY2 --> SY3["📊 同步学情数据"]
+                SY3 --> D(["✅ 完成"])
+            </pre>
+        </div>
+    </div>
+</div>
+
+<!-- 7. 技术栈 -->
+<div class="section" id="tech">
+    <div class="section-title">⚡ 技术栈</div>
+    <div class="card">
+        <div class="mermaid-bg">
+            <pre class="mermaid">
+            mindmap
+              root((🎓 学习助手))
+                前端
+                  HTML5 Jinja2
+                  CSS3 暗紫主题
+                  ECharts 5 图表
+                  JavaScript 交互
+                后端
+                  Flask 2.2.5
+                  16+ 路由
+                  Session 会话
+                服务层
+                  file_parser
+                  ai_service
+                  knowledge_service
+                  export_service
+                  feishu_service
+                存储
+                  JSON 文件系统
+                  8 数据文件/会话
+                集成
+                  DeepSeek API
+                  飞书多维表格
+                  Tesseract OCR
+                格式
+                  PDF/DOCX/PPTX
+                  TXT/MD/图片
+            </pre>
+        </div>
+    </div>
+</div>
+
+<footer>
+    📅 2026-06-27 · 项目: study-assistant · 🚀 本地启动: cd study-assistant && python app.py
+</footer>
+
+<script>mermaid.initialize({startOnLoad:true,theme:'base',themeVariables:{primaryColor:'#6366F1',primaryTextColor:'#fff',primaryBorderColor:'#4F46E5',lineColor:'#94A3B8',secondaryColor:'#EEF2FF',tertiaryColor:'#F8FAFC',fontSize:'13px',fontFamily:'-apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif'},flowchart:{useMaxWidth:true,htmlLabels:true,curve:'basis'},sequence:{useMaxWidth:true}});</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}思维导图 - 大学生学习助手{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- 顶部导航 -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div class="card-title">🧠 知识思维导图</div>
+            <div class="card-subtitle">{{ source.filename if source else '未知资料' }}</div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <button class="btn btn-secondary btn-sm" onclick="downloadMindmap()">📥 导出 JSON</button>
+            <a href="/knowledge/{{ session_id }}" class="btn btn-secondary btn-sm">📋 知识点</a>
+            <a href="/exam_focus/{{ session_id }}" class="btn btn-accent btn-sm">📝 考试重点</a>
+        </div>
+    </div>
+</div>
+
+<!-- 思维导图卡片 -->
+<div class="card">
+    {% if mindmap and mindmap.name %}
+    <div id="mindmap-container"></div>
+    <div style="margin-top: 12px; text-align: center; font-size: 13px; color: var(--gray-400);">
+        💡 鼠标滚轮缩放 | 拖拽移动 | 点击节点展开/收起
+    </div>
+    {% elif mindmap and mindmap.raw %}
+    <div class="alert alert-info">
+        💡 AI 返回了非标准格式，显示原始文本：
+    </div>
+    <pre style="background: var(--gray-50); padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 14px; white-space: pre-wrap;">{{ mindmap.raw }}</pre>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">🧠</div>
+        <h3>思维导图生成中...</h3>
+        <p style="color: var(--gray-400);">请先在知识点页面完成提取</p>
+        <div style="margin-top: 16px;">
+            <a href="/knowledge/{{ session_id }}/refresh" class="btn btn-primary">🔄 重新提取知识点</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if mindmap and mindmap.name %}
+<script>
+    var mindmapData = {{ mindmap | tojson | safe }};
+
+    var chart = echarts.init(document.getElementById('mindmap-container'));
+
+    // 将 value 字段映射到 itemStyle
+    function processTreeData(data) {
+        if (!data) return data;
+        var result = {};
+        for (var key in data) {
+            if (key === 'children' && Array.isArray(data.children)) {
+                result.children = data.children.map(processTreeData);
+            } else if (key === 'value') {
+                var val = parseInt(data.value) || 1;
+                result.itemStyle = {
+                    color: val >= 4 ? '#EF4444' : (val >= 3 ? '#F59E0B' : '#10B981')
+                };
+                result.label = {
+                    fontSize: val >= 4 ? 15 : 13,
+                    fontWeight: val >= 4 ? 'bold' : 'normal'
+                };
+                result.value = val;
+            } else {
+                result[key] = data[key];
+            }
+        }
+        return result;
+    }
+
+    var processed = processTreeData(mindmapData);
+
+    var option = {
+        tooltip: {
+            trigger: 'item',
+            triggerOn: 'mousemove',
+            formatter: function(params) {
+                if (params.data) {
+                    var val = params.data.value || '';
+                    var imp = '';
+                    if (val >= 4) imp = '🔴 核心';
+                    else if (val >= 3) imp = '🟡 重要';
+                    else if (val >= 1) imp = '🟢 了解';
+                    return '<strong>' + params.name + '</strong><br/>' + (imp ? imp : '');
+                }
+                return params.name;
+            }
+        },
+        series: [{
+            type: 'tree',
+            data: [processed],
+            top: '5%',
+            left: '10%',
+            bottom: '5%',
+            right: '15%',
+            symbol: 'emptyCircle',
+            symbolSize: 8,
+            orient: 'LR',
+            expandAndCollapse: true,
+            initialTreeDepth: 2,
+            lineStyle: {
+                color: '#CBD5E1',
+                width: 1.5
+            },
+            leaves: {
+                label: {
+                    position: 'right',
+                    fontSize: 13,
+                    color: '#334155'
+                }
+            },
+            label: {
+                position: 'left',
+                fontSize: 14,
+                fontWeight: 'bold',
+                color: '#1E293B'
+            },
+            itemStyle: {
+                borderColor: '#4F46E5',
+                borderWidth: 2
+            }
+        }]
+    };
+
+    chart.setOption(option);
+    window.addEventListener('resize', function() { chart.resize(); });
+
+    function downloadMindmap() {
+        var blob = new Blob([JSON.stringify(mindmapData, null, 2)], {type: 'application/json'});
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'mindmap.json';
+        a.click();
+    }
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}考试重点 - 大学生学习助手{% endblock %}
+
+{% block content %}
+<!-- 顶部 -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div class="card-title">📝 考试重点与复习建议</div>
+            <div class="card-subtitle">{{ source.filename if source else '未知资料' }}</div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <a href="/export/exam_focus/{{ session_id }}" class="btn btn-secondary btn-sm">📥 导出 Markdown</a>
+            <a href="/knowledge/{{ session_id }}" class="btn btn-secondary btn-sm">📋 知识点</a>
+            <a href="/mindmap/{{ session_id }}" class="btn btn-primary btn-sm">🧠 思维导图</a>
+        </div>
+    </div>
+</div>
+
+{% if exam_focus and exam_focus.raw_markdown %}
+<!-- 题型复习建议 Tab（表格速览） -->
+<div class="card">
+    <div class="card-title" style="margin-bottom: 16px;">📊 各题型复习策略速览</div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+        <div style="background: #EEF2FF; border-radius: 12px; padding: 20px; border: 1px solid #C7D2FE;">
+            <div style="font-size: 28px; margin-bottom: 8px;">🎯</div>
+            <h4 style="color: #4338CA; margin-bottom: 8px;">选择题</h4>
+            <p style="font-size: 14px; color: #475569; line-height: 1.7;">
+                <strong>核心方法：</strong>排除法 + 关键词定位<br>
+                <strong>易混淆点：</strong>对比记忆表<br>
+                <strong>刷题建议：</strong>每天 20 道，先章节后综合
+            </p>
+        </div>
+        <div style="background: #D1FAE5; border-radius: 12px; padding: 20px; border: 1px solid #A7F3D0;">
+            <div style="font-size: 28px; margin-bottom: 8px;">✅</div>
+            <h4 style="color: #047857; margin-bottom: 8px;">判断题</h4>
+            <p style="font-size: 14px; color: #475569; line-height: 1.7;">
+                <strong>核心方法：</strong>找绝对化关键词<br>
+                <strong>常见陷阱：</strong>否定前置、范围偷换<br>
+                <strong>刷题建议：</strong>关注否定表述和边界条件
+            </p>
+        </div>
+        <div style="background: #FEF3C7; border-radius: 12px; padding: 20px; border: 1px solid #FDE68A;">
+            <div style="font-size: 28px; margin-bottom: 8px;">✍️</div>
+            <h4 style="color: #B45309; margin-bottom: 8px;">简答题</h4>
+            <p style="font-size: 14px; color: #475569; line-height: 1.7;">
+                <strong>核心方法：</strong>关键词记忆 + 逻辑框架<br>
+                <strong>得分技巧：</strong>列提纲后展开<br>
+                <strong>刷题建议：</strong>限时 10 分钟/题
+            </p>
+        </div>
+        <div style="background: #FCE7F3; border-radius: 12px; padding: 20px; border: 1px solid #FBCFE8;">
+            <div style="font-size: 28px; margin-bottom: 8px;">📊</div>
+            <h4 style="color: #BE185D; margin-bottom: 8px;">计算/论述题</h4>
+            <p style="font-size: 14px; color: #475569; line-height: 1.7;">
+                <strong>核心方法：</strong>公式卡片 + 步骤模板<br>
+                <strong>解题技巧：</strong>分步骤标注易错点<br>
+                <strong>刷题建议：</strong>限时训练 + 错题归因
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- AI 考试重点报告 -->
+<div class="card">
+    <div class="card-title" style="margin-bottom: 16px;">🤖 AI 考试重点分析报告</div>
+    <div class="exam-content">
+        {{ exam_focus_html | safe }}
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-icon">📝</div>
+        <h3>考试重点分析中...</h3>
+        <p style="color: var(--gray-400);">请先在知识点页面完成知识点提取</p>
+        <div style="margin-top: 16px;">
+            <a href="/generate/exam_focus/{{ session_id }}" class="btn btn-accent btn-lg">🚀 生成考试重点</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 复习路线图（固定展示） -->
+<div class="card">
+    <div class="card-title" style="margin-bottom: 16px;">🗺️ 通用复习路线图</div>
+    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 200px; background: var(--gray-50); border-radius: 10px; padding: 16px; border: 1px solid var(--gray-200);">
+            <div style="font-size: 24px; margin-bottom: 6px;">📖</div>
+            <h4 style="font-size: 14px; color: var(--primary); margin-bottom: 6px;">第 1 周：基础梳理</h4>
+            <p style="font-size: 13px; color: var(--gray-500);">通读资料，理解核心概念，标注不理解的部分</p>
+        </div>
+        <div style="flex: 1; min-width: 200px; background: var(--gray-50); border-radius: 10px; padding: 16px; border: 1px solid var(--gray-200);">
+            <div style="font-size: 24px; margin-bottom: 6px;">🎯</div>
+            <h4 style="font-size: 14px; color: var(--primary); margin-bottom: 6px;">第 2 周：重点攻克</h4>
+            <p style="font-size: 13px; color: var(--gray-500);">聚焦高频考点，做章节练习题，整理错题</p>
+        </div>
+        <div style="flex: 1; min-width: 200px; background: var(--gray-50); border-radius: 10px; padding: 16px; border: 1px solid var(--gray-200);">
+            <div style="font-size: 24px; margin-bottom: 6px;">⚡</div>
+            <h4 style="font-size: 14px; color: var(--primary); margin-bottom: 6px;">第 3 周：综合强化</h4>
+            <p style="font-size: 13px; color: var(--gray-500);">综合刷题 + 限时训练，查漏补缺</p>
+        </div>
+        <div style="flex: 1; min-width: 200px; background: var(--gray-50); border-radius: 10px; padding: 16px; border: 1px solid var(--gray-200);">
+            <div style="font-size: 24px; margin-bottom: 6px;">🏆</div>
+            <h4 style="font-size: 14px; color: var(--primary); margin-bottom: 6px;">第 4 周：冲刺模拟</h4>
+            <p style="font-size: 13px; color: var(--gray-500);">全真模拟考试，回顾错题本，调整心态</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

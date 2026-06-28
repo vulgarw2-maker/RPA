@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}首页 - 大学生学习助手{% endblock %}
+
+{% block content %}
+<!-- 上传区域 -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div class="card-title">📁 上传学习资料</div>
+            <div class="card-subtitle">支持 PDF、Word、PPT、图片、TXT、Markdown 格式</div>
+        </div>
+    </div>
+    <form id="upload-form" action="/upload" method="post" enctype="multipart/form-data">
+        <div class="upload-zone" id="upload-zone">
+            <span class="upload-icon">📄</span>
+            <h3>拖拽文件到此处</h3>
+            <p style="color: var(--gray-400);">或点击选择文件</p>
+            <div class="formats">
+                <span class="format-tag">PDF</span>
+                <span class="format-tag">DOCX</span>
+                <span class="format-tag">PPTX</span>
+                <span class="format-tag">JPG/PNG</span>
+                <span class="format-tag">TXT/MD</span>
+            </div>
+        </div>
+        <input type="file" id="file-input" name="file" accept=".pdf,.docx,.pptx,.txt,.md,.jpg,.jpeg,.png" style="display:none">
+        <div style="margin-top: 16px; text-align: center;">
+            <button type="submit" class="btn btn-primary btn-lg" id="upload-btn" disabled>
+                📤 上传并分析
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- 加载提示（上传后显示） -->
+{% if processing %}
+<div class="card">
+    <div class="card-title" style="margin-bottom: 8px;">⏳ AI 分析中...</div>
+    <div class="loading-bar">
+        <div class="fill running"></div>
+    </div>
+    <div class="steps">
+        <div class="step running" data-step="parse">
+            📄 文件解析 <span class="step-status">处理中...</span>
+        </div>
+        <div class="step" data-step="extract">
+            🧠 知识点提取 <span class="step-status">等待中</span>
+        </div>
+        <div class="step" data-step="mindmap">
+            🌳 思维导图 <span class="step-status">等待中</span>
+        </div>
+        <div class="step" data-step="exam_focus">
+            📝 考试重点 <span class="step-status">等待中</span>
+        </div>
+    </div>
+</div>
+<div id="processing-status" data-session-id="{{ session_id }}"></div>
+{% endif %}
+
+<!-- 最近学习记录 -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div class="card-title">📚 最近学习记录</div>
+            <div class="card-subtitle">继续上次的学习</div>
+        </div>
+    </div>
+    {% if history %}
+    <div class="history-grid">
+        {% for item in history %}
+        <a href="/knowledge/{{ item.session_id }}" class="history-item">
+            <div class="history-icon">
+                {% if item.file_type == 'pdf' %}📕
+                {% elif item.file_type == 'docx' %}📘
+                {% elif item.file_type == 'pptx' %}📙
+                {% elif item.file_type == 'image' %}🖼️
+                {% else %}📄{% endif %}
+            </div>
+            <div class="history-name">{{ item.filename }}</div>
+            <div class="history-time">
+                {{ item.created_at[:10] }}
+                {% if item.status == 'completed' %}✅
+                {% elif item.status == 'extracted' %}🔄
+                {% else %}⏳{% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📚</div>
+        <h3>还没有学习记录</h3>
+        <p style="color: var(--gray-400);">上传一份学习资料开始吧！</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

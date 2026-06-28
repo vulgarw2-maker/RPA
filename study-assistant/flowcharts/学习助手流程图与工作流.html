@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎓 大学生学习助手 — 流程图与工作流</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366F1;
+            --primary-dark: #4F46E5;
+            --secondary: #8B5CF6;
+            --accent: #10B981;
+            --gray-50: #F8FAFC;
+            --gray-100: #F1F5F9;
+            --gray-200: #E2E8F0;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --gray-800: #1E293B;
+            --gray-900: #0F172A;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--gray-50);
+            color: var(--gray-800);
+            line-height: 1.7;
+        }
+
+        /* 顶部导航 */
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 40px 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 60% 60% at 30% 20%, rgba(255,255,255,0.1) 0%, transparent 60%),
+                        radial-gradient(ellipse 50% 50% at 70% 80%, rgba(255,255,255,0.08) 0%, transparent 50%);
+        }
+        .header h1 { font-size: 32px; position: relative; z-index: 1; }
+        .header p { font-size: 16px; opacity: 0.85; margin-top: 8px; position: relative; z-index: 1; }
+        .header .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-top: 12px;
+            position: relative; z-index: 1;
+        }
+
+        /* TOC */
+        .toc {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .toc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 12px;
+        }
+        .toc-item {
+            background: white;
+            border: 1px solid var(--gray-200);
+            border-radius: 12px;
+            padding: 16px 20px;
+            text-decoration: none;
+            color: var(--gray-700);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .toc-item:hover {
+            border-color: var(--primary);
+            box-shadow: 0 2px 12px rgba(99,102,241,0.12);
+            transform: translateY(-2px);
+        }
+        .toc-item .icon { font-size: 24px; }
+        .toc-item .label { font-weight: 600; font-size: 14px; }
+
+        /* 内容区域 */
+        .section {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .section-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--gray-900);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-desc {
+            color: var(--gray-600);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        .card {
+            background: white;
+            border: 1px solid var(--gray-200);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 28px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            overflow: hidden;
+        }
+        .card h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--gray-900);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card .diagram {
+            text-align: center;
+            margin: 10px 0;
+        }
+        .card .diagram svg {
+            max-width: 100%;
+        }
+
+        /* 截图模拟 */
+        .screenshot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+        .screenshot {
+            border: 1px solid var(--gray-200);
+            border-radius: 12px;
+            overflow: hidden;
+            background: white;
+            transition: all 0.2s;
+        }
+        .screenshot:hover {
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+        .screenshot .preview {
+            background: var(--gray-100);
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--gray-600);
+            border-bottom: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .screenshot .preview .dot {
+            width: 10px; height: 10px; border-radius: 50%;
+        }
+        .screenshot .preview .dot.red { background: #EF4444; }
+        .screenshot .preview .dot.yellow { background: #F59E0B; }
+        .screenshot .preview .dot.green { background: #10B981; }
+        .screenshot .preview .url {
+            color: var(--gray-400);
+            flex: 1;
+            text-align: center;
+            font-size: 11px;
+        }
+        .screenshot .body {
+            padding: 16px;
+            font-size: 13px;
+            line-height: 1.8;
+            max-height: 300px;
+            overflow-y: auto;
+            color: var(--gray-700);
+        }
+        .screenshot .body .title-line {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--gray-900);
+            margin-bottom: 8px;
+        }
+        .screenshot .body .meta-line {
+            font-size: 12px;
+            color: var(--gray-400);
+            margin-bottom: 12px;
+        }
+        .screenshot .body .tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin: 2px;
+        }
+        .tag-blue { background: #EEF2FF; color: #4338CA; }
+        .tag-green { background: #D1FAE5; color: #047857; }
+        .tag-orange { background: #FEF3C7; color: #B45309; }
+        .tag-red { background: #FEE2E2; color: #DC2626; }
+
+        /* 滚动条 */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 2px; }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .header h1 { font-size: 24px; }
+            .screenshot-grid { grid-template-columns: 1fr; }
+            .toc-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🎓 大学生学习助手</h1>
+    <p>系统流程图 · 用户工作流 · 页面截图</p>
+    <div class="badge">Flask 2.2.5 · DeepSeek AI · ECharts 5 · 飞书集成</div>
+</div>
+
+<div class="toc">
+    <div class="toc-grid">
+        <a href="#arch" class="toc-item"><span class="icon">🏗️</span><span class="label">系统架构图</span></a>
+        <a href="#workflow" class="toc-item"><span class="icon">🔄</span><span class="label">核心工作流</span></a>
+        <a href="#ai" class="toc-item"><span class="icon">🤖</span><span class="label">AI 服务流程</span></a>
+        <a href="#data" class="toc-item"><span class="icon">💾</span><span class="label">数据模型</span></a>
+        <a href="#screenshots" class="toc-item"><span class="icon">📸</span><span class="label">页面截图</span></a>
+        <a href="#routes" class="toc-item"><span class="icon">🚏</span><span class="label">路由导航</span></a>
+        <a href="#feishu" class="toc-item"><span class="icon">📤</span><span class="label">飞书同步</span></a>
+        <a href="#tech" class="toc-item"><span class="icon">⚡</span><span class="label">技术栈</span></a>
+    </div>
+</div>
+
+<!-- ==================== 1. 系统架构 ==================== -->
+<div class="section" id="arch">
+    <div class="section-title">🏗️ 系统架构总览</div>
+    <div class="section-desc">Flask 应用的四层架构：表现层 → 路由层 → 服务层 → 数据层</div>
+    <div class="card">
+        <div class="mermaid">
+        graph TB
+            subgraph 用户层["👤 用户层"]
+                Browser["🌐 浏览器"]
+            end
+
+            subgraph 表现层["🎨 表现层 (Jinja2 模板)"]
+                T_INDEX["📁 首页<br/>index.html"]
+                T_KNOW["📋 知识点<br/>knowledge.html"]
+                T_MIND["🧠 思维导图<br/>mindmap.html"]
+                T_EXAM["📝 考试重点<br/>exam_focus.html"]
+                T_EXER["✍️ 习题练习<br/>exercises.html"]
+                T_GAME["🎮 连连看<br/>game.html"]
+            end
+
+            subgraph 路由层["🚏 路由层 (app.py · 16+ 路由)"]
+                R_INDEX["GET /"]
+                R_UPLOAD["POST /upload"]
+                R_KNOW["GET /knowledge/&lt;id&gt;"]
+                R_MIND["GET /mindmap/&lt;id&gt;"]
+                R_EXAM["GET /exam_focus/&lt;id&gt;"]
+                R_EXER["GET /exercises/&lt;id&gt;"]
+                R_GRADE["POST /grade/exercises/&lt;id&gt;"]
+                R_GAME["GET /game/&lt;id&gt;"]
+                R_FEISHU["POST /feishu/sync/*"]
+                R_EXPORT["GET /export/*"]
+            end
+
+            subgraph 服务层["⚙️ 服务层 (services/)"]
+                S_FILE["📄 文件解析<br/>file_parser.py"]
+                S_KNOW["🧠 知识服务<br/>knowledge_service.py"]
+                S_AI["🤖 AI 调用<br/>ai_service.py"]
+                S_EXPORT["📥 导出<br/>export_service.py"]
+                S_FEISHU["📤 飞书<br/>feishu_service.py"]
+            end
+
+            subgraph 数据层["💾 JSON 文件系统 (data/&lt;session&gt;/)"]
+                D_SRC["source.json"]
+                D_KNOW["knowledge.json"]
+                D_MIND["mindmap.json"]
+                D_EXAM["exam_focus.json"]
+                D_EXER["exercises.json"]
+                D_RES["exercise_result.json"]
+                D_STAT["status.json"]
+                D_HIST["history.json"]
+            end
+
+            subgraph 外部["🔗 外部服务"]
+                DS_API["DeepSeek AI API"]
+                FEISHU["飞书多维表格"]
+            end
+
+            Browser --> T_INDEX & T_KNOW & T_MIND & T_EXAM & T_EXER & T_GAME
+            T_INDEX --> R_INDEX
+            T_KNOW --> R_KNOW
+            T_MIND --> R_MIND
+            T_EXAM --> R_EXAM
+            T_EXER --> R_EXER
+
+            R_UPLOAD --> S_FILE
+            R_KNOW --> S_KNOW
+            R_MIND --> S_KNOW
+            R_EXAM --> S_KNOW
+            R_EXER --> S_KNOW
+            R_GRADE --> S_KNOW
+            R_EXPORT --> S_EXPORT
+            R_FEISHU --> S_FEISHU
+
+            S_FILE --> S_KNOW
+            S_KNOW --> S_AI
+            S_KNOW --> D_SRC & D_KNOW & D_MIND & D_EXAM & D_EXER & D_RES & D_STAT & D_HIST
+            S_AI --> DS_API
+            S_FEISHU --> FEISHU
+            S_EXPORT --> D_KNOW & D_EXAM
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 2. 核心工作流 ==================== -->
+<div class="section" id="workflow">
+    <div class="section-title">🔄 用户核心工作流</div>
+    <div class="section-desc">从上传资料 → AI 分析 → 学习互动的完整流程</div>
+    <div class="card">
+        <div class="mermaid">
+        flowchart TB
+            START(["🚀 上传学习资料"]) --> PARSE["📄 文件解析<br/>PDF/DOCX/PPTX/TXT/图片"]
+            PARSE --> CHOOSE{"🔑 API Key 已配置？"}
+            CHOOSE -->|"❌ 否"| CONFIG["⚙️ 配置 API Key"]
+            CONFIG --> EXTRACT
+            CHOOSE -->|"✅ 是"| EXTRACT["🧠 AI 知识点提取"]
+
+            EXTRACT --> SAVE_KNOW["💾 保存知识点"]
+            SAVE_KNOW --> AUTO_MIND["🌳 自动生成思维导图"]
+            SAVE_KNOW --> AUTO_EXAM["📝 自动生成考试重点"]
+
+            AUTO_MIND --> VIEW_MIND["🖥️ 查看思维导图<br/>ECharts 树状图"]
+            AUTO_EXAM --> VIEW_EXAM["🖥️ 查看考试重点<br/>Markdown 渲染"]
+
+            VIEW_KNOW["📋 查看知识点卡片"] --> FILTER{"按重要度筛选"}
+            FILTER -->|"🔴 ⭐⭐⭐"| HIGH["核心必考"]
+            FILTER -->|"🟡 ⭐⭐"| MID["重要"]
+            FILTER -->|"🟢 ⭐"| LOW["了解"]
+
+            VIEW_KNOW --> GEN_EXER["🎯 生成 10 道习题<br/>5选择+3判断+2简答"]
+            GEN_EXER --> ANSWER["✍️ 在线答题"]
+            ANSWER --> SUBMIT["📊 提交批改"]
+
+            SUBMIT --> GRADE["🤖 AI 逐题批改"]
+            GRADE --> SHOW_RESULT["📈 批改结果"]
+            SHOW_RESULT --> RADAR["📉 薄弱知识点雷达图"]
+            SHOW_RESULT --> SUGGESTION["💡 AI 学习建议"]
+
+            VIEW_KNOW --> GAME["🎮 连连看知识配对"]
+
+            SHOW_RESULT --> SYNC{"📤 同步飞书？"}
+            SYNC -->|"✅ 是"| SYNC_ALL["同步 知识库+错题库+学情"]
+            SYNC -->|"❌ 否"| EXPORT["📥 导出 Markdown"]
+
+            SYNC_ALL --> END(["🏁 完成"])
+            EXPORT --> END
+        end
+    </div>
+</div>
+
+<!-- ==================== 3. AI 服务流程 ==================== -->
+<div class="section" id="ai">
+    <div class="section-title">🤖 AI 服务调用时序</div>
+    <div class="section-desc">用户 → Flask → Knowledge Service → AI Service → DeepSeek API 的完整调用链</div>
+
+    <div class="card">
+        <h3>⏱ 知识点提取 & 思维导图 & 考试重点 → 页面加载时自动触发</h3>
+        <div class="mermaid">
+        sequenceDiagram
+            participant U as 👤 用户
+            participant F as 🌐 Flask
+            participant KS as 🧠 KnowledgeService
+            participant AI as 🤖 AIService
+            participant DS as 🏗️ DeepSeek API
+            participant FS as 💾 文件系统
+
+            U->>F: 上传文件 / 点击 AI 提取
+            F->>KS: run_extraction(session_id)
+            KS->>FS: 读取 source.json
+            KS->>AI: extract_knowledge(full_text)
+            AI->>DS: POST (PROMPT_EXTRACT)
+            DS-->>AI: JSON 知识点
+            AI-->>KS: 返回解析结果
+            KS->>FS: 保存 knowledge.json
+
+            KS->>AI: generate_mindmap(kp_json)
+            AI->>DS: POST (PROMPT_MINDMAP)
+            DS-->>AI: 树状 JSON
+            KS->>FS: 保存 mindmap.json
+
+            KS->>AI: generate_exam_focus(kp_json)
+            AI->>DS: POST (PROMPT_EXAM_FOCUS)
+            DS-->>AI: Markdown 报告
+            KS->>FS: 保存 exam_focus.json
+            KS-->>F: 全部完成
+            F-->>U: 刷新页面展示
+        end
+    </div>
+
+    <div class="card">
+        <h3>✍️ 习题生成 & 批改 → 用户主动触发</h3>
+        <div class="mermaid">
+        sequenceDiagram
+            participant U as 👤 用户
+            participant F as 🌐 Flask
+            participant KS as 🧠 KnowledgeService
+            participant AI as 🤖 AIService
+            participant DS as 🏗️ DeepSeek API
+            participant FS as 💾 文件系统
+
+            U->>F: 点击「生成习题」
+            F->>KS: run_exercise_generation(id)
+            KS->>FS: 读取 knowledge.json
+            KS->>AI: generate_exercises(kp)
+            AI->>DS: POST (PROMPT_EXERCISES)
+            DS-->>AI: 10 道题 JSON
+            KS->>FS: 保存 exercises.json
+            F-->>U: 渲染答题界面
+
+            U->>F: 填写答案 → 提交
+            F->>KS: run_exercise_grading(id, answers)
+            KS->>FS: 读取 exercises.json
+            KS->>AI: grade_exercises(answers, ref)
+            AI->>DS: POST (PROMPT_GRADE)
+            DS-->>AI: 批改结果 JSON
+            KS->>FS: 保存 exercise_result.json
+            F-->>U: 展示 ✅/❌ + 雷达图 + 建议
+        end
+    </div>
+</div>
+
+<!-- ==================== 4. 数据模型 ==================== -->
+<div class="section" id="data">
+    <div class="section-title">💾 数据模型关系</div>
+    <div class="section-desc">JSON 文件系统中每个会话 (Session) 的 8 个数据文件及其结构</div>
+    <div class="card">
+        <div class="mermaid">
+        erDiagram
+            Session ||--o| Source : "1对1"
+            Session ||--o| Knowledge : "1对1"
+            Session ||--o| Mindmap : "1对1"
+            Session ||--o| ExamFocus : "1对1"
+            Session ||--o| Exercises : "1对1"
+            Session ||--o| ExerciseResult : "1对1"
+
+            Knowledge ||--o{ KnowledgePoint : "包含 N 个"
+
+            Session {
+                string session_id "12 位 UUID"
+            }
+            Source {
+                string filename "文件名"
+                string file_type "pdf/docx/pptx/txt/image"
+                int total_chars "总字数"
+                int total_pages "总页数"
+                text full_text "完整文本"
+            }
+            Knowledge {
+                int total "知识点总数"
+                json knowledge_points "知识点数组"
+            }
+            KnowledgePoint {
+                string name "名称"
+                string description "描述"
+                string importance "⭐⭐⭐/⭐⭐/⭐"
+                string chapter "所属章节"
+                string category "概念/公式/定理/方法"
+            }
+            Mindmap {
+                string name "课程名称"
+                json children "树状子节点"
+            }
+            ExamFocus {
+                text raw_markdown "AI Markdown 报告"
+            }
+            Exercises {
+                json exercises "10 道题数组"
+                int total "总数"
+            }
+            ExerciseResult {
+                json results "逐题结果"
+                json summary "汇总统计"
+            }
+            Status {
+                string status "parsed/extracted/completed"
+                json steps "各步骤状态"
+            }
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 5. 页面截图 ==================== -->
+<div class="section" id="screenshots">
+    <div class="section-title">📸 实际页面截图（内容快照）</div>
+    <div class="section-desc">从运行中的应用抓取的 6 个核心页面内容，真实反映用户交互流程</div>
+
+    <div class="screenshot-grid">
+
+        <!-- 首页 -->
+        <div class="screenshot">
+            <div class="preview">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+                <span class="url">http://127.0.0.1:5002/</span>
+            </div>
+            <div class="body">
+                <div class="title-line">📁 首页 — 上传面板 + 学习历史</div>
+                <div class="meta-line">路由：GET /</div>
+                <div>
+                    <span class="tag tag-blue">文件上传</span>
+                    <span class="tag tag-green">拖拽上传</span>
+                    <span class="tag tag-orange">历史记录</span>
+                </div>
+                <div style="margin-top:8px;">
+                    <strong>📁 上传学习资料</strong><br>
+                    支持 PDF、Word、PPT、图片、TXT、Markdown 格式<br><br>
+                    <strong>📚 最近学习记录</strong><br>
+                    • 📙 1. 绪论与PyTorch基础(2026).pptx ✅<br>
+                    • 📕 习思想2026版练习题(3)(1).pdf ✅<br>
+                    • 📕 实验17.pdf ✅<br>
+                    • 📄 test_knowledge.txt ✅<br>
+                </div>
+            </div>
+        </div>
+
+        <!-- 知识点 -->
+        <div class="screenshot">
+            <div class="preview">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+                <span class="url">/knowledge/b24b72213a3d</span>
+            </div>
+            <div class="body">
+                <div class="title-line">📋 知识点 — 21 个核心知识点</div>
+                <div class="meta-line">路由：GET /knowledge/&lt;session_id&gt;</div>
+                <div>
+                    <span class="tag tag-blue">AI 提取</span>
+                    <span class="tag tag-green">结构化卡片</span>
+                    <span class="tag tag-red">重要度筛选</span>
+                </div>
+                <div style="margin-top:8px;font-size:12px;">
+                    📄 习思想2026版练习题(3)(1).pdf | 类型：pdf | 字数：44808 | 页数：107<br><br>
+                    ✅ 文件解析 · ✅ 知识点提取 · ✅ 思维导图 · ✅ 考试重点<br><br>
+                    ⭐⭐⭐ 核心必考 × 21 个知识点<br>
+                    • 习近平新时代中国特色社会主义思想 · 导论<br>
+                    • 中国式现代化 · 第02讲<br>
+                    • 全过程人民民主 · 第04讲<br>
+                    • 高质量发展 · 第06讲<br>
+                    • 全面依法治国 · 第08讲<br>
+                    <em>...共 21 个知识点</em>
+                </div>
+            </div>
+        </div>
+
+        <!-- 思维导图 -->
+        <div class="screenshot">
+            <div class="preview">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+                <span class="url">/mindmap/b24b72213a3d</span>
+            </div>
+            <div class="body">
+                <div class="title-line">🧠 知识思维导图</div>
+                <div class="meta-line">路由：GET /mindmap/&lt;session_id&gt; · ECharts 5 树状图</div>
+                <div>
+                    <span class="tag tag-blue">树状图</span>
+                    <span class="tag tag-green">缩放拖拽</span>
+                    <span class="tag tag-orange">JSON 导出</span>
+                </div>
+                <div style="margin-top:8px;">
+                    🧠 知识思维导图<br>
+                    📄 习思想2026版练习题(3)(1).pdf<br><br>
+                    💡 鼠标滚轮缩放 | 拖拽移动 | 点击节点展开/收起<br><br>
+                    📥 导出 JSON | 📋 知识点 | 📝 考试重点
+                </div>
+            </div>
+        </div>
+
+        <!-- 考试重点 -->
+        <div class="screenshot">
+            <div class="preview">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+                <span class="url">/exam_focus/b24b72213a3d</span>
+            </div>
+            <div class="body">
+                <div class="title-line">📝 考试重点 — AI 完整分析报告</div>
+                <div class="meta-line">路由：GET /exam_focus/&lt;session_id&gt;</div>
+                <div>
+                    <span class="tag tag-blue">Markdown 渲染</span>
+                    <span class="tag tag-red">6 大板块</span>
+                    <span class="tag tag-green">4 周路线图</span>
+                </div>
+                <div style="margin-top:8px;font-size:12px;">
+                    🔥 <strong>高频考点 Top 5</strong><br>
+                    1. 中国式现代化 95% · 简答题/论述题<br>
+                    2. "六个必须坚持" 90% · 选择题/简答题<br>
+                    3. 高质量发展 90% · 简答题/论述题<br>
+                    4. 习近平新时代中国特色社会主义思想 95%<br>
+                    5. 总体国家安全观 85%<br><br>
+                    📊 难度分布：基础50% · 中等35% · 难题15%<br>
+                    🗺️ 4 周复习路线图<br>
+                    ⚠️ 易错点预警 5 个
+                </div>
+            </div>
+        </div>
+
+        <!-- 习题 -->
+        <div class="screenshot">
+            <div class="preview">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+                <span class="url">/exercises/f869905cd5ec</span>
+            </div>
+            <div class="body">
+                <div class="title-line">✍️ 习题练习 — 批改结果页</div>
+                <div class="meta-line">路由：GET /exercises/&lt;session_id&gt;</div>
+                <div>
+                    <span class="tag tag-blue">10 道题</span>
+                    <span class="tag tag-green">AI 批改</span>
+                    <span class="tag tag-red">雷达图</span>
+                    <span class="tag tag-orange">飞书同步</span>
+                </div>
+                <div style="margin-top:8px;font-size:12px;">
+                    📊 <strong>批改汇总</strong><br>
+                    ✅ 7/10 正确 · 📈 70% 正确率 · ❌ 3 题错误<br><br>
+                    📉 <strong>薄弱知识点</strong><br>
+                    • 深度学习发展历程（ResNet等网络特点）<br>
+                    • PyTorch自定义模型构建步骤<br>
+                    • 深度学习概念与内涵（梯度问题）<br><br>
+                    📋 <strong>AI 建议</strong><br>
+                    优先复习深度学习关键网络的原理...
+                </div>
+            </div>
+        </div>
+
+        <!-- 连连看游戏 -->
+        <div class="screenshot">
+            <div class="preview">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+                <span class="url">/game/b24b72213a3d</span>
+            </div>
+            <div class="body">
+                <div class="title-line">🎮 知识点连连看 — 游戏页</div>
+                <div class="meta-line">路由：GET /game/&lt;session_id&gt;</div>
+                <div>
+                    <span class="tag tag-blue">配对游戏</span>
+                    <span class="tag tag-green">翻牌</span>
+                    <span class="tag tag-orange">计分</span>
+                </div>
+                <div style="margin-top:8px;">
+                    🎮 知识点连连看<br>
+                    📄 习思想2026版练习题(3)(1).pdf<br><br>
+                    🏆 0 分 | 🔄 翻牌 0 | ⏱️ 00:00<br><br>
+                    📖 <strong>游戏规则</strong><br>
+                    🎯 将知识点名称和描述配对消除<br>
+                    🖱️ 点击翻开两张卡片<br>
+                    ✅ 匹配则消除，不匹配自动翻回<br>
+                    ⭐ 连续配对有连击加分<br><br>
+                    🚀 点击「开始游戏」
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 6. 路由导航 ==================== -->
+<div class="section" id="routes">
+    <div class="section-title">🚏 页面路由与导航图</div>
+    <div class="section-desc">应用 16+ 个路由的完整层级关系</div>
+    <div class="card">
+        <div class="mermaid">
+        graph TB
+            HOME["🏠 首页<br/>GET /"] --> UPLOAD["📤 上传文件<br/>POST /upload"]
+            UPLOAD --> KNOW["📋 知识点页<br/>GET /knowledge/&lt;id&gt;"]
+
+            KNOW --> REFRESH["🚀 AI 提取<br/>GET .../refresh"]
+            KNOW --> MIND["🧠 思维导图<br/>GET /mindmap/&lt;id&gt;"]
+            KNOW --> EXAM["📝 考试重点<br/>GET /exam_focus/&lt;id&gt;"]
+            KNOW --> EXER["✍️ 习题练习<br/>GET /exercises/&lt;id&gt;"]
+            KNOW --> GAME["🎮 连连看<br/>GET /game/&lt;id&gt;"]
+            KNOW --> EXPORT_K["📥 导出知识点<br/>GET /export/knowledge/&lt;id&gt;"]
+            KNOW --> FEI_K["📤 同步飞书<br/>POST /feishu/sync/knowledge/&lt;id&gt;"]
+
+            EXAM --> EXPORT_E["📥 导出考试重点<br/>GET /export/exam_focus/&lt;id&gt;"]
+
+            EXER --> GEN["🎯 生成习题<br/>POST /generate/exercises/&lt;id&gt;"]
+            EXER --> GRADE["📊 提交批改<br/>POST /grade/exercises/&lt;id&gt;"]
+            EXER --> FEI_EX["❌ 同步错题<br/>POST /feishu/sync/exercise/&lt;id&gt;"]
+            EXER --> FEI_ST["📊 同步学情<br/>POST /feishu/sync/status/&lt;id&gt;"]
+
+            GAME --> API["📡 获取知识数据<br/>GET /api/knowledge/&lt;id&gt;"]
+
+            NAV["导航栏"] --> HOME & KNOW & MIND & EXAM & EXER & GAME
+            NAV --> SET["⚙️ 设置弹窗"]
+            SET --> APIKEY["💾 保存 API Key<br/>POST /config/api_key"]
+            SET --> FEI_CFG["💾 保存飞书配置<br/>POST /feishu/config"]
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 7. 飞书同步 ==================== -->
+<div class="section" id="feishu">
+    <div class="section-title">📤 飞书多维表格同步流程</div>
+    <div class="section-desc">三张数据表：知识库 · 错题库 · 学情数据</div>
+    <div class="card">
+        <div class="mermaid">
+        flowchart TB
+            START(["📤 开始同步"]) --> CHECK{"飞书已配置？"}
+            CHECK -->|"❌ 未配置"| CONFIG["⚙️ 设置 App ID + Secret"]
+            CONFIG --> START
+            CHECK -->|"✅ 已配置"| TOKEN["🔑 获取 tenant_access_token"]
+
+            TOKEN --> BTABLE{"多维表格已创建？"}
+            BTABLE -->|"❌ 未创建"| CREATE["📊 创建学习分析表"]
+            BTABLE -->|"✅ 已创建"| GET_TABLES["获取现有数据表"]
+
+            CREATE --> SYNC_K["📚 同步知识库<br/>清空→批量写入 N 条知识点"]
+            GET_TABLES --> SYNC_K
+
+            SYNC_K --> SYNC_E["❌ 同步错题库<br/>筛选错误→写入错题记录"]
+            SYNC_E --> SYNC_S["📊 同步学情数据<br/>统计正确率→写入单条记录"]
+
+            SYNC_S --> DONE(["✅ 同步完成"])
+
+            subgraph 飞书表["📋 三张数据表"]
+                T1["📚 知识库<br/>7 字段"]
+                T2["❌ 错题库<br/>9 字段"]
+                T3["📊 学情数据<br/>7 字段"]
+            end
+            CREATE --> T1 & T2 & T3
+            GET_TABLES --> T1 & T2 & T3
+        end
+    </div>
+</div>
+
+<!-- ==================== 8. 技术栈 ==================== -->
+<div class="section" id="tech">
+    <div class="section-title">⚡ 技术栈全景</div>
+    <div class="section-desc">项目使用的全部技术组件</div>
+    <div class="card">
+        <div class="mermaid">
+        mindmap
+          root((🎓 学习助手))
+            前端
+              HTML5 Jinja2 模板
+              CSS3 暗紫主题 800+ 行
+              渐变背景 + 粒子动画
+              ECharts 5 雷达图/树状图
+              JavaScript 交互增强
+            后端
+              Flask 2.2.5
+              16+ 路由
+              会话 Session
+            服务层
+              file_parser 文件解析
+              ai_service AI 调用
+              knowledge_service 工作流编排
+              export_service 导出
+              feishu_service 飞书同步
+            数据存储
+              JSON 文件系统
+              8 个数据文件/会话
+              data/history.json
+            外部集成
+              DeepSeek AI API
+              飞书多维表格 API
+              Tesseract OCR
+            支持格式
+              PDF / DOCX / PPTX
+              TXT / Markdown
+              图片 JPG/PNG
+            模块
+              上传解析 · AI 提取
+              思维导图 · 考试重点
+              习题生成 · 批改分析
+              连连看游戏 · 飞书同步
+              Markdown 导出
+        </div>
+    </div>
+</div>
+
+<div style="max-width:1100px;margin:0 auto;padding:24px;text-align:center;color:var(--gray-600);font-size:14px;border-top:1px solid var(--gray-200);">
+    <p>📅 生成时间：2026-06-27 | 项目路径：workspace/study-assistant/</p>
+    <p>🔗 启动方式：<code>cd study-assistant && python app.py</code> → http://127.0.0.1:5002</p>
+</div>
+
+<script>
+    mermaid.initialize({
+        startOnLoad: true,
+        theme: 'base',
+        themeVariables: {
+            primaryColor: '#6366F1',
+            primaryTextColor: '#fff',
+            primaryBorderColor: '#4F46E5',
+            lineColor: '#94A3B8',
+            secondaryColor: '#EEF2FF',
+            tertiaryColor: '#F8FAFC',
+            fontSize: '13px',
+            fontFamily: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif'
+        },
+        flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
+        sequence: { useMaxWidth: true, showSequenceNumbers: false },
+        er: { useMaxWidth: true }
+    });
+</script>
+</body>
+</html>

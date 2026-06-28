@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+{% block title %}连连看 - 大学生学习助手{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div class="card-title">🎮 知识点连连看</div>
+            <div class="card-subtitle">{{ source.filename if source else '未知资料' }}</div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <span id="game-score" style="font-size: 14px; font-weight: 600; color: var(--primary);">🏆 0 分</span>
+            <span id="game-flips" style="font-size: 14px; color: var(--gray-500);">🔄 翻牌 0</span>
+            <span id="game-timer" style="font-size: 14px; color: var(--gray-500);">⏱️ 00:00</span>
+            <button class="btn btn-secondary btn-sm" onclick="startGame()">🔄 重新开始</button>
+            <a href="/knowledge/{{ session_id }}" class="btn btn-secondary btn-sm">📋 知识点</a>
+        </div>
+    </div>
+</div>
+
+<!-- 游戏状态提示 -->
+<div id="game-status" class="alert alert-info" style="display: none;"></div>
+
+<!-- 游戏说明 -->
+<div id="game-instructions" class="card">
+    <div class="card-title" style="margin-bottom: 12px;">📖 游戏说明</div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+        <div style="font-size: 14px; color: var(--gray-600);">
+            <strong>🎯 目标</strong><br>
+            将知识点名称和对应的描述配对消除
+        </div>
+        <div style="font-size: 14px; color: var(--gray-600);">
+            <strong>🖱️ 操作</strong><br>
+            点击翻开卡片，连续翻开两张
+        </div>
+        <div style="font-size: 14px; color: var(--gray-600);">
+            <strong>✅ 配对规则</strong><br>
+            名称 ↔ 描述 匹配则消除，不匹配自动翻回
+        </div>
+        <div style="font-size: 14px; color: var(--gray-600);">
+            <strong>⭐ 计分</strong><br>
+            连续配对有连击加分，翻牌越少分数越高
+        </div>
+    </div>
+    <div style="text-align: center; margin-top: 16px;">
+        <button class="btn btn-primary btn-lg" onclick="startGame()">🚀 开始游戏</button>
+    </div>
+</div>
+
+<!-- 游戏面板 -->
+<div id="game-board" class="card" style="display: none;">
+    <div id="card-grid" class="card-grid"></div>
+</div>
+
+<!-- 胜利弹窗 -->
+<div class="modal-overlay" id="victory-modal">
+    <div class="modal-box" style="text-align: center;">
+        <div style="font-size: 64px; margin-bottom: 12px;">🎉</div>
+        <h2>恭喜过关！</h2>
+        <div id="victory-stats" style="margin: 20px 0; font-size: 16px; line-height: 2;"></div>
+        <div class="modal-actions" style="justify-content: center;">
+            <button class="btn btn-primary" onclick="startGame(); document.getElementById('victory-modal').classList.remove('show')">🔄 再来一局</button>
+            <a href="/knowledge/{{ session_id }}" class="btn btn-secondary">📋 复习知识点</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+    perspective: 800px;
+}
+.game-card {
+    height: 140px;
+    position: relative;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform 0.5s ease;
+    border-radius: 12px;
+}
+.game-card.flipped {
+    transform: rotateY(180deg);
+}
+.game-card.matched {
+    transform: rotateY(180deg) scale(0.95);
+    pointer-events: none;
+}
+.game-card.matched .card-front {
+    background: linear-gradient(135deg, #D1FAE5, #A7F3D0) !important;
+    border-color: #10B981 !important;
+}
+.game-card .card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+    word-break: break-word;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border: 2px solid transparent;
+}
+.game-card .card-back {
+    background: linear-gradient(135deg, #4F46E5, #7C3AED);
+    color: white;
+    font-size: 28px;
+    border-color: #4F46E5;
+    z-index: 2;
+}
+.game-card .card-front {
+    background: white;
+    color: var(--gray-800);
+    transform: rotateY(180deg);
+    border-color: var(--gray-200);
+    z-index: 1;
+}
+.game-card .card-front.name-card {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--primary);
+    background: #EEF2FF;
+}
+.game-card .card-front.desc-card {
+    font-size: 12px;
+    color: var(--gray-600);
+}
+.game-card:not(.flipped):not(.matched):hover .card-back {
+    box-shadow: 0 4px 16px rgba(79,70,229,0.3);
+    transform: scale(1.03);
+}
+.game-card.matched::after {
+    content: "✓";
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    font-size: 18px;
+    color: #10B981;
+    z-index: 3;
+    font-weight: bold;
+}
+
+/* 连击动画 */
+.combo-text {
+    position: fixed;
+    font-size: 32px;
+    font-weight: bold;
+    color: #F59E0B;
+    pointer-events: none;
+    animation: comboAnim 1s ease-out forwards;
+    z-index: 100;
+}
+@keyframes comboAnim {
+    0% { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(-80px) scale(1.5); opacity: 0; }
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+    .card-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .game-card { height: 120px; }
+    .game-card .card-face { font-size: 11px; padding: 6px; }
+}
+@media (max-width: 480px) {
+    .card-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+
+<script>
+var knowledgePoints = [];
+var cards = [];
+var flippedCards = [];
+var matchedPairs = 0;
+var totalPairs = 0;
+var flipCount = 0;
+var score = 0;
+var combo = 0;
+var timer = 0;
+var timerInterval = null;
+var isProcessing = false;
+var gameStarted = false;
+
+// 从 API 加载知识点
+function loadKnowledge() {
+    fetch('/api/knowledge/{{ session_id }}')
+        .then(r => r.json())
+        .then(data => {
+            if (data.points && data.points.length > 0) {
+                knowledgePoints = data.points;
+                document.getElementById('game-instructions').style.display = 'block';
+            } else {
+                showStatus('⚠️ 暂无可用的知识点数据，请先在知识点页面完成提取', 'error');
+            }
+        })
+        .catch(() => {
+            showStatus('❌ 加载知识点失败', 'error');
+        });
+}
+
+// 开始游戏
+function startGame() {
+    if (knowledgePoints.length < 2) {
+        showStatus('⚠️ 至少需要 2 个知识点才能开始游戏', 'error');
+        return;
+    }
+
+    // 重置状态
+    flippedCards = [];
+    matchedPairs = 0;
+    flipCount = 0;
+    score = 0;
+    combo = 0;
+    timer = 0;
+    isProcessing = false;
+    gameStarted = true;
+
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(function() {
+        timer++;
+        var m = String(Math.floor(timer / 60)).padStart(2, '0');
+        var s = String(timer % 60).padStart(2, '0');
+        document.getElementById('game-timer').textContent = '⏱️ ' + m + ':' + s;
+    }, 1000);
+
+    // 构建卡片
+    cards = [];
+    knowledgePoints.forEach(function(kp, idx) {
+        cards.push({ id: 'n' + idx, pairId: idx, type: 'name', text: kp.name, matched: false });
+        var desc = (kp.description || '').substring(0, 60);
+        if (desc.length >= 60) desc += '...';
+        cards.push({ id: 'd' + idx, pairId: idx, type: 'desc', text: desc, matched: false });
+    });
+
+    // 洗牌
+    shuffleArray(cards);
+    totalPairs = knowledgePoints.length;
+
+    // 渲染
+    renderBoard();
+    updateStats();
+
+    document.getElementById('game-instructions').style.display = 'none';
+    document.getElementById('game-board').style.display = 'block';
+    document.getElementById('game-status').style.display = 'none';
+}
+
+function renderBoard() {
+    var grid = document.getElementById('card-grid');
+    grid.innerHTML = '';
+    cards.forEach(function(card, idx) {
+        var div = document.createElement('div');
+        div.className = 'game-card';
+        div.dataset.index = idx;
+        div.dataset.pairId = card.pairId;
+        div.dataset.type = card.type;
+        div.dataset.matched = card.matched ? 'true' : 'false';
+        if (card.matched) div.classList.add('matched', 'flipped');
+
+        // 背面
+        var back = document.createElement('div');
+        back.className = 'card-face card-back';
+        back.textContent = '❓';
+        div.appendChild(back);
+
+        // 正面
+        var front = document.createElement('div');
+        front.className = 'card-face card-front';
+        if (card.type === 'name') {
+            front.classList.add('name-card');
+            front.textContent = card.text;
+        } else {
+            front.classList.add('desc-card');
+            front.textContent = card.text;
+        }
+        div.appendChild(front);
+
+        div.addEventListener('click', function() { onCardClick(parseInt(this.dataset.index)); });
+        grid.appendChild(div);
+    });
+}
+
+function onCardClick(index) {
+    if (isProcessing) return;
+    if (!gameStarted) return;
+
+    var card = cards[index];
+    if (card.matched) return;
+
+    var elements = document.querySelectorAll('.game-card');
+    var el = elements[index];
+    if (el.classList.contains('flipped')) return;
+
+    // 翻牌
+    el.classList.add('flipped');
+    flipCount++;
+    flippedCards.push(index);
+
+    // 如果是第二张
+    if (flippedCards.length === 2) {
+        isProcessing = true;
+        checkMatch();
+    }
+
+    updateStats();
+}
+
+function checkMatch() {
+    var idx1 = flippedCards[0];
+    var idx2 = flippedCards[1];
+    var card1 = cards[idx1];
+    var card2 = cards[idx2];
+
+    // 必须是不同类型（name + desc）且同一 pairId
+    var isMatch = (card1.pairId === card2.pairId) && (card1.type !== card2.type);
+
+    setTimeout(function() {
+        var elements = document.querySelectorAll('.game-card');
+        if (isMatch) {
+            card1.matched = true;
+            card2.matched = true;
+            elements[idx1].classList.add('matched');
+            elements[idx2].classList.add('matched');
+            matchedPairs++;
+
+            // 计分
+            combo++;
+            var points = 100 + (combo - 1) * 50;
+            score += points;
+            showCombo(combo, points);
+
+            // 检查胜利
+            if (matchedPairs === totalPairs) {
+                clearInterval(timerInterval);
+                setTimeout(function() { showVictory(); }, 500);
+            }
+        } else {
+            // 不匹配，翻回
+            combo = 0;
+            setTimeout(function() {
+                elements[idx1].classList.remove('flipped');
+                elements[idx2].classList.remove('flipped');
+            }, 600);
+        }
+
+        flippedCards = [];
+        isProcessing = false;
+        updateStats();
+    }, 500);
+}
+
+function updateStats() {
+    document.getElementById('game-score').textContent = '🏆 ' + score + ' 分';
+    document.getElementById('game-flips').textContent = '🔄 翻牌 ' + flipCount;
+}
+
+function showCombo(comboCount, points) {
+    if (comboCount <= 1) return;
+    var text = document.createElement('div');
+    text.className = 'combo-text';
+    var msgs = {
+        2: 'Nice! +' + points,
+        3: 'Great!! +' + points,
+        4: 'Amazing!!! +' + points,
+        5: 'Perfect!!!! +' + points
+    };
+    text.textContent = msgs[Math.min(comboCount, 5)] || '🔥 x' + comboCount + ' +' + points;
+    text.style.left = (40 + Math.random() * 20) + '%';
+    text.style.top = '50%';
+    document.body.appendChild(text);
+    setTimeout(function() { text.remove(); }, 1000);
+}
+
+function showVictory() {
+    var m = String(Math.floor(timer / 60)).padStart(2, '0');
+    var s = String(timer % 60).padStart(2, '0');
+    var accuracy = totalPairs > 0 ? Math.round((totalPairs * 2 / flipCount) * 100) : 0;
+    var grade = accuracy >= 80 ? 'S' : (accuracy >= 60 ? 'A' : (accuracy >= 40 ? 'B' : 'C'));
+    var gradeEmoji = { 'S': '🏆', 'A': '⭐', 'B': '👍', 'C': '💪' };
+
+    document.getElementById('victory-stats').innerHTML =
+        '📊 统计<br>' +
+        '配对完成：' + totalPairs + ' 对<br>' +
+        '翻牌次数：' + flipCount + ' 次<br>' +
+        '用时：' + m + ':' + s + '<br>' +
+        '最终得分：<strong>' + score + '</strong> 分<br>' +
+        '准确率：' + accuracy + '%  ' + gradeEmoji[grade] + ' 评级 ' + grade;
+
+    document.getElementById('victory-modal').classList.add('show');
+}
+
+function showStatus(msg, type) {
+    var el = document.getElementById('game-status');
+    el.textContent = msg;
+    el.className = 'alert alert-' + (type === 'error' ? 'error' : 'info');
+    el.style.display = 'block';
+}
+
+function shuffleArray(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = temp;
+    }
+}
+
+// 页面加载时加载知识点
+document.addEventListener('DOMContentLoaded', loadKnowledge);
+</script>
+{% endblock %}

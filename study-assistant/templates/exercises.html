@@ -1,0 +1,703 @@
+{% extends "base.html" %}
+{% block title %}习题练习 - 大学生学习助手{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+.exercise-section { margin-bottom: 32px; }
+.exercise-section h3 {
+    font-size: 16px;
+    color: var(--gray-700);
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--gray-200);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.exercise-card {
+    background: white;
+    border: 1px solid var(--gray-200);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    transition: box-shadow 0.2s;
+}
+.exercise-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+.exercise-card .q-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 600;
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+.q-number.choice { background: #EEF2FF; color: #4338CA; }
+.q-number.judge { background: #D1FAE5; color: #047857; }
+.q-number.short { background: #FEF3C7; color: #B45309; }
+.exercise-card .q-text {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--gray-800);
+    line-height: 1.6;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+}
+.exercise-card .q-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+.q-tag {
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 20px;
+    background: var(--gray-100);
+    color: var(--gray-500);
+}
+.q-tag.easy { background: #D1FAE5; color: #047857; }
+.q-tag.medium { background: #FEF3C7; color: #B45309; }
+.q-tag.hard { background: #FEE2E2; color: #DC2626; }
+
+/* 选择题选项 */
+.choice-options { display: flex; flex-direction: column; gap: 8px; }
+.choice-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 2px solid var(--gray-200);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 14px;
+}
+.choice-option:hover {
+    border-color: var(--primary);
+    background: #EEF2FF;
+}
+.choice-option.selected {
+    border-color: var(--primary);
+    background: #EEF2FF;
+}
+.choice-option input[type="radio"] {
+    accent-color: var(--primary);
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+/* 判断题 */
+.judge-options {
+    display: flex;
+    gap: 16px;
+}
+.judge-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border: 2px solid var(--gray-200);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 14px;
+}
+.judge-option:hover {
+    border-color: var(--primary);
+    background: #EEF2FF;
+}
+.judge-option.selected {
+    border-color: var(--primary);
+    background: #EEF2FF;
+}
+.judge-option input[type="radio"] {
+    accent-color: var(--primary);
+    width: 16px;
+    height: 16px;
+    margin: 0;
+}
+
+/* 简答题 */
+.short-answer-input {
+    width: 100%;
+    min-height: 100px;
+    padding: 12px 16px;
+    border: 2px solid var(--gray-200);
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.7;
+    resize: vertical;
+    transition: border-color 0.15s;
+    font-family: inherit;
+}
+.short-answer-input:focus {
+    border-color: var(--primary);
+    outline: none;
+}
+
+/* 批改结果 */
+.result-correct {
+    background: #D1FAE5;
+    border: 1px solid #A7F3D0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: #065F46;
+}
+.result-wrong {
+    background: #FEE2E2;
+    border: 1px solid #FECACA;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: #991B1B;
+}
+.result-icon { font-size: 20px; margin-right: 8px; }
+.result-explanation { margin-top: 8px; line-height: 1.6; }
+.result-suggestion {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--gray-500);
+}
+
+/* 汇总卡片 */
+.summary-card {
+    background: linear-gradient(135deg, #EEF2FF, #E0E7FF);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+.summary-stat {
+    text-align: center;
+    padding: 12px;
+}
+.summary-stat .num {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--primary);
+}
+.summary-stat .label {
+    font-size: 13px;
+    color: var(--gray-500);
+    margin-top: 4px;
+}
+.weakness-tag {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    background: #FEE2E2;
+    color: #DC2626;
+    margin: 4px;
+}
+
+/* 雷达图容器 */
+#radar-chart {
+    width: 100%;
+    height: 300px;
+    margin: 16px 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 顶部 -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div class="card-title">✍️ 习题练习</div>
+            <div class="card-subtitle">
+                {{ source.filename if source else '未知资料' }}
+                {% if exercises and exercises.exercises %}
+                    | 共 {{ exercises.total }} 道题
+                {% endif %}
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            {% if knowledge and knowledge.knowledge_points %}
+                {% if not exercise_result %}
+                <button class="btn btn-primary btn-sm" id="btn-generate">
+                    🎯 生成习题
+                </button>
+                {% endif %}
+            {% endif %}
+            <a href="/knowledge/{{ session_id }}" class="btn btn-secondary btn-sm">📋 知识点</a>
+            <a href="/exam_focus/{{ session_id }}" class="btn btn-secondary btn-sm">📝 考试重点</a>
+        </div>
+    </div>
+    {% if error %}
+        <div class="alert alert-error">❌ {{ error }}</div>
+    {% endif %}
+</div>
+
+{% if not exercises or not exercises.exercises %}
+<!-- 空状态 -->
+<div class="card">
+    <div class="empty-state" id="empty-state">
+        <div class="empty-icon">✍️</div>
+        <h3>点击生成习题</h3>
+        <p style="color: var(--gray-400); max-width: 400px; margin: 0 auto;">
+            AI 将根据已提取的知识点自动生成
+            选择题、判断题和简答题，覆盖所有章节。
+        </p>
+        {% if knowledge and knowledge.knowledge_points %}
+        <div style="margin-top: 20px;">
+            <button class="btn btn-primary btn-lg" id="btn-generate-empty">
+                🎯 生成习题
+            </button>
+        </div>
+        {% elif not api_key_configured %}
+        <div style="margin-top: 20px;">
+            <button class="btn btn-primary btn-lg" onclick="document.getElementById('settings-btn').click()">
+                ⚙️ 配置 API Key
+            </button>
+        </div>
+        {% else %}
+        <div style="margin-top: 20px;">
+            <p>请先在知识点页面完成知识点提取</p>
+            <a href="/knowledge/{{ session_id }}" class="btn btn-primary btn-lg">📋 去提取知识点</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 加载中 -->
+    <div class="empty-state" id="loading-state" style="display: none;">
+        <div class="empty-icon">⏳</div>
+        <h3>AI 正在生成习题...</h3>
+        <p style="color: var(--gray-400);">这可能需要 10-20 秒，请耐心等待</p>
+        <div class="loading-spinner" style="margin-top: 20px;">
+            <div style="width: 40px; height: 40px; border: 4px solid var(--gray-200); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+        </div>
+    </div>
+</div>
+
+{% elif not exercise_result %}
+<!-- 答题模式 -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div class="card-title">📝 答题卡</div>
+            <div class="card-subtitle">请完成所有题目后点击「提交批改」</div>
+        </div>
+        <div>
+            <button class="btn btn-accent btn-sm" id="btn-regenerate">🔄 换一批</button>
+        </div>
+    </div>
+</div>
+
+<form id="answer-form">
+    {% set choice_count = namespace(n=1) %}
+    {% set judge_count = namespace(n=1) %}
+    {% set short_count = namespace(n=1) %}
+
+    <!-- 选择题 -->
+    <div class="card exercise-section">
+        <h3>🎯 一、选择题（共 {{ exercises.exercises | selectattr("type", "equalto", "choice") | list | length }} 题）</h3>
+        {% for ex in exercises.exercises %}
+        {% if ex.type == "choice" %}
+        <div class="exercise-card">
+            <div class="q-text">
+                <span class="q-number choice">{{ choice_count.n }}</span>
+                <span>{{ ex.question }}</span>
+            </div>
+            <div class="q-tags">
+                <span class="q-tag {% if ex.difficulty == 'easy' %}easy{% elif ex.difficulty == 'medium' %}medium{% else %}hard{% endif %}">
+                    {{ {'easy':'⭐ 简单','medium':'⭐⭐ 中等','hard':'⭐⭐⭐ 困难'}.get(ex.difficulty, ex.difficulty) }}
+                </span>
+                <span class="q-tag">{{ ex.knowledge_point }}</span>
+            </div>
+            <div class="choice-options">
+                {% for opt in ex.options %}
+                <label class="choice-option" onclick="selectChoice(this)">
+                    <input type="radio" name="q_{{ choice_count.n - 1 }}" value="{{ opt[0] }}">
+                    <span>{{ opt }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            {% set choice_count.n = choice_count.n + 1 %}
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- 判断题 -->
+    <div class="card exercise-section">
+        <h3>✅ 二、判断题（共 {{ exercises.exercises | selectattr("type", "equalto", "judge") | list | length }} 题）</h3>
+        {% for ex in exercises.exercises %}
+        {% if ex.type == "judge" %}
+        <div class="exercise-card">
+            <div class="q-text">
+                <span class="q-number judge">{{ choice_count.n }}</span>
+                <span>{{ ex.question }}</span>
+            </div>
+            <div class="q-tags">
+                <span class="q-tag {% if ex.difficulty == 'easy' %}easy{% elif ex.difficulty == 'medium' %}medium{% else %}hard{% endif %}">
+                    {{ {'easy':'⭐ 简单','medium':'⭐⭐ 中等','hard':'⭐⭐⭐ 困难'}.get(ex.difficulty, ex.difficulty) }}
+                </span>
+                <span class="q-tag">{{ ex.knowledge_point }}</span>
+            </div>
+            <div class="judge-options">
+                <label class="judge-option" onclick="selectJudge(this)">
+                    <input type="radio" name="q_{{ choice_count.n - 1 }}" value="正确"> 正确
+                </label>
+                <label class="judge-option" onclick="selectJudge(this)">
+                    <input type="radio" name="q_{{ choice_count.n - 1 }}" value="错误"> 错误
+                </label>
+            </div>
+            {% set choice_count.n = choice_count.n + 1 %}
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- 简答题 -->
+    <div class="card exercise-section">
+        <h3>✍️ 三、简答题（共 {{ exercises.exercises | selectattr("type", "equalto", "short_answer") | list | length }} 题）</h3>
+        {% for ex in exercises.exercises %}
+        {% if ex.type == "short_answer" %}
+        <div class="exercise-card">
+            <div class="q-text">
+                <span class="q-number short">{{ choice_count.n }}</span>
+                <span>{{ ex.question }}</span>
+            </div>
+            <div class="q-tags">
+                <span class="q-tag {% if ex.difficulty == 'easy' %}easy{% elif ex.difficulty == 'medium' %}medium{% else %}hard{% endif %}">
+                    {{ {'easy':'⭐ 简单','medium':'⭐⭐ 中等','hard':'⭐⭐⭐ 困难'}.get(ex.difficulty, ex.difficulty) }}
+                </span>
+                <span class="q-tag">{{ ex.knowledge_point }}</span>
+            </div>
+            <textarea class="short-answer-input" name="q_{{ choice_count.n - 1 }}" placeholder="请输入你的答案..."></textarea>
+            {% set choice_count.n = choice_count.n + 1 %}
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- 提交按钮 -->
+    <div class="card" style="text-align: center; padding: 20px;">
+        <button type="submit" class="btn btn-accent btn-lg" id="btn-submit">
+            📊 提交批改
+        </button>
+        <p style="font-size: 13px; color: var(--gray-400); margin-top: 8px;" id="submit-hint">
+            提交后 AI 将自动批改所有题目并生成错题分析
+        </p>
+    </div>
+</form>
+
+{% else %}
+<!-- 批改结果模式 -->
+<div class="card summary-card">
+    <div style="display: flex; justify-content: space-around; flex-wrap: wrap;">
+        <div class="summary-stat">
+            <div class="num">{{ exercise_result.summary.correct }}/{{ exercise_result.summary.total }}</div>
+            <div class="label">✅ 正确</div>
+        </div>
+        <div class="summary-stat">
+            <div class="num" style="color: {% if exercise_result.summary.accuracy|replace('%','')|int >= 70 %}#059669{% else %}#DC2626{% endif %};">
+                {{ exercise_result.summary.accuracy }}
+            </div>
+            <div class="label">📈 正确率</div>
+        </div>
+        <div class="summary-stat">
+            <div class="num" style="color: #DC2626;">{{ exercise_result.summary.wrong }}</div>
+            <div class="label">❌ 错误</div>
+        </div>
+    </div>
+</div>
+
+{% if exercise_result.summary.weak_points and exercise_result.summary.weak_points|length > 0 %}
+<div class="card">
+    <div class="card-title" style="margin-bottom: 12px;">📉 薄弱知识点</div>
+    <div>
+        {% for wp in exercise_result.summary.weak_points %}
+        <span class="weakness-tag">{{ wp }}</span>
+        {% endfor %}
+    </div>
+    <!-- 雷达图 -->
+    <div id="radar-chart"></div>
+</div>
+{% endif %}
+
+{% if exercise_result.summary.overall_suggestion %}
+<div class="card">
+    <div class="card-title" style="margin-bottom: 12px;">📋 AI 整体学习建议</div>
+    <div class="exam-content" style="font-size: 14px; line-height: 1.8; color: var(--gray-700);">
+        {{ exercise_result.summary.overall_suggestion | replace('\n', '<br>') | safe }}
+    </div>
+</div>
+{% endif %}
+
+<!-- 逐题结果 -->
+<div class="card">
+    <div class="card-title" style="margin-bottom: 16px;">📊 逐题批改详情</div>
+    {% for r in exercise_result.results %}
+    {% set ex = exercises.exercises[r.index] %}
+    <div class="exercise-card" style="border-left: 4px solid {% if r.is_correct %}#10B981{% else %}#EF4444{% endif %};">
+        <div class="q-text">
+            <span class="{% if r.is_correct %}result-icon" style="color:#10B981"{% else %}result-icon" style="color:#EF4444"{% endif %}>
+                {% if r.is_correct %}✅{% else %}❌{% endif %}
+            </span>
+            <span style="font-size: 14px;">第{{ r.index+1 }}题 · {{ {'choice':'🎯 选择题','judge':'✅ 判断题','short_answer':'✍️ 简答题'}.get(ex.type, '') }}</span>
+        </div>
+        <div style="font-size: 14px; color: var(--gray-700); margin-bottom: 8px;">{{ ex.question }}</div>
+        <div style="font-size: 13px; color: var(--gray-500); margin-bottom: 4px;">
+            <strong>你的答案：</strong>{{ r.student_answer or '未作答' }}
+        </div>
+        <div style="font-size: 13px; color: var(--gray-500); margin-bottom: 4px;">
+            <strong>正确答案：</strong>{{ r.correct_answer }}
+        </div>
+        {% if r.is_correct %}
+        <div class="result-correct">
+            ✅ {{ r.explanation }}
+        </div>
+        {% else %}
+        <div class="result-wrong">
+            <strong>❌ 错误分析：</strong>{{ r.explanation }}
+            {% if r.suggestion %}
+            <div class="result-suggestion">💡 <strong>学习建议：</strong>{{ r.suggestion }}</div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card" style="text-align: center; padding: 20px;">
+    <button class="btn btn-primary btn-lg" id="btn-regenerate-result">
+        🎯 再来一套
+    </button>
+    <button class="btn btn-lg" style="background:#3370FF;color:white;margin-left:12px;" onclick="syncToFeishu('exercise','{{ session_id }}', this)">
+        ❌ 同步错题到飞书
+    </button>
+    <button class="btn btn-lg" style="background:#3370FF;color:white;margin-left:8px;" onclick="syncToFeishu('status','{{ session_id }}', this)">
+        📊 同步学情到飞书
+    </button>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 生成习题（空状态按钮）
+    const btnEmpty = document.getElementById('btn-generate-empty');
+    if (btnEmpty) {
+        btnEmpty.addEventListener('click', generateExercises);
+    }
+
+    // 生成习题（顶部按钮）
+    const btnGen = document.getElementById('btn-generate');
+    if (btnGen) {
+        btnGen.addEventListener('click', generateExercises);
+    }
+
+    // 换一批
+    const btnRe = document.getElementById('btn-regenerate');
+    if (btnRe) {
+        btnRe.addEventListener('click', generateExercises);
+    }
+
+    // 再来一套（结果页）
+    const btnReResult = document.getElementById('btn-regenerate-result');
+    if (btnReResult) {
+        btnReResult.addEventListener('click', function() {
+            generateExercises();
+        });
+    }
+
+    // 提交批改
+    const form = document.getElementById('answer-form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitAnswers();
+        });
+    }
+
+    // 如果有批改结果，渲染雷达图
+    {% if exercise_result and exercise_result.summary and exercise_result.summary.weak_points %}
+    renderRadarChart({{ exercise_result | tojson | safe }});
+    {% endif %}
+});
+
+function generateExercises() {
+    // 显示加载状态
+    const emptyState = document.getElementById('empty-state');
+    const loadingState = document.getElementById('loading-state');
+    if (emptyState) emptyState.style.display = 'none';
+    if (loadingState) loadingState.style.display = 'flex';
+
+    // 禁用按钮
+    document.querySelectorAll('[id^=btn-generate], [id^=btn-regenerate]').forEach(b => {
+        b.disabled = true;
+        b.textContent = '⏳ 生成中...';
+    });
+
+    fetch('/generate/exercises/{{ session_id }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('生成失败：' + (data.error || '未知错误'));
+            location.reload();
+        }
+    })
+    .catch(err => {
+        alert('网络错误：' + err.message);
+        location.reload();
+    });
+}
+
+function selectChoice(el) {
+    const parent = el.closest('.choice-options');
+    parent.querySelectorAll('.choice-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    el.querySelector('input[type="radio"]').checked = true;
+}
+
+function selectJudge(el) {
+    const parent = el.closest('.judge-options');
+    parent.querySelectorAll('.judge-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    el.querySelector('input[type="radio"]').checked = true;
+}
+
+function submitAnswers() {
+    const total = {{ exercises.total | default(0) }};
+    const answers = [];
+
+    // 收集答案
+    for (let i = 0; i < total; i++) {
+        const radio = document.querySelector(`input[name="q_${i}"]:checked`);
+        const textarea = document.querySelector(`textarea[name="q_${i}"]`);
+        if (radio) {
+            answers.push(radio.value);
+        } else if (textarea) {
+            answers.push(textarea.value.trim() || '未作答');
+        } else {
+            answers.push('');
+        }
+    }
+
+    // 检查是否所有选择题/判断题都作答了
+    const unanswered = [];
+    {% for ex in exercises.exercises %}
+    {% if ex.type != 'short_answer' %}
+    if (!answers[{{ loop.index0 }}]) { unanswered.push({{ loop.index0 }} + 1); }
+    {% endif %}
+    {% endfor %}
+
+    if (unanswered.length > 0) {
+        if (!confirm(`第 ${unanswered.join(', ')} 题尚未作答，确定提交吗？`)) {
+            return;
+        }
+    }
+
+    // 禁用按钮
+    const btn = document.getElementById('btn-submit');
+    btn.disabled = true;
+    btn.textContent = '⏳ 批改中...';
+    document.getElementById('submit-hint').textContent = 'AI 正在逐题批改，请稍候...';
+
+    fetch('/grade/exercises/{{ session_id }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({answers: answers})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('批改失败：' + (data.error || '未知错误'));
+            btn.disabled = false;
+            btn.textContent = '📊 提交批改';
+            document.getElementById('submit-hint').textContent = '提交后 AI 将自动批改所有题目并生成错题分析';
+        }
+    })
+    .catch(err => {
+        alert('网络错误：' + err.message);
+        btn.disabled = false;
+        btn.textContent = '📊 提交批改';
+        document.getElementById('submit-hint').textContent = '提交后 AI 将自动批改所有题目并生成错题分析';
+    });
+}
+
+function renderRadarChart(result) {
+    const chartDom = document.getElementById('radar-chart');
+    if (!chartDom) return;
+
+    const weakPoints = result.summary.weak_points || [];
+    // 从批改结果中提取每个知识点的正确率
+    const knowledgeStats = {};
+    {% if exercises and exercises.exercises %}
+    {% for ex in exercises.exercises %}
+    {% set outer_loop = loop %}
+    {% endfor %}
+    {% endif %}
+
+    // 如果知识点列表少，用薄弱知识点直接显示
+    if (weakPoints.length <= 5) {
+        const indicator = weakPoints.map((wp, i) => {
+            // 根据错误次数估算掌握度
+            let wrongCount = 0;
+            let totalCount = 0;
+            if (result.results) {
+                result.results.forEach((r, idx) => {
+                    {% if exercises and exercises.exercises %}
+                    const kp = {{ exercises.exercises | map(attribute='knowledge_point') | list | tojson }};
+                    if (kp[idx] === wp) {
+                        totalCount++;
+                        if (!r.is_correct) wrongCount++;
+                    }
+                    {% endif %}
+                });
+            }
+            const accuracy = totalCount > 0 ? Math.round((1 - wrongCount/totalCount) * 100) : 50;
+            return { name: wp.length > 8 ? wp.slice(0, 8) + '...' : wp, max: 100, value: accuracy };
+        });
+
+        // 确保至少有3个指标
+        while (indicator.length < 3) {
+            indicator.push({name: '待评估', max: 100, value: 50});
+        }
+
+        const chart = echarts.init(chartDom);
+        chart.setOption({
+            radar: {
+                indicator: indicator,
+                shape: 'circle',
+                splitNumber: 5,
+                axisName: { color: '#374151', fontSize: 12 }
+            },
+            series: [{
+                type: 'radar',
+                data: [{
+                    value: indicator.map(i => i.value),
+                    name: '掌握度',
+                    areaStyle: { color: 'rgba(79, 70, 229, 0.2)' },
+                    lineStyle: { color: '#4F46E5', width: 2 },
+                    itemStyle: { color: '#4F46E5' }
+                }]
+            }]
+        });
+
+        window.addEventListener('resize', () => chart.resize());
+    }
+}
+</script>
+{% endblock %}

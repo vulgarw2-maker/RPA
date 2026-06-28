@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}知识点 - 大学生学习助手{% endblock %}
+
+{% block content %}
+<!-- 文件信息 -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div class="card-title">📄 {{ source.filename if source else '未知资料' }}</div>
+            <div class="card-subtitle">
+                {% if source %}
+                    类型：{{ source.file_type }} | 
+                    字数：{{ source.total_chars }} | 
+                    页数：{{ source.total_pages }}
+                {% endif %}
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            {% if session_id %}
+            {% if api_key_configured %}
+            <a href="/knowledge/{{ session_id }}/refresh" class="btn btn-primary btn-sm" onclick="return confirmExtract()">🚀 开始 AI 提取</a>
+            {% else %}
+            <button class="btn btn-primary btn-sm" onclick="showApiKeyPrompt()">🔑 先配置 API Key</button>
+            {% endif %}
+            <a href="/mindmap/{{ session_id }}" class="btn btn-secondary btn-sm">🧠 思维导图</a>
+            <a href="/exam_focus/{{ session_id }}" class="btn btn-secondary btn-sm">📝 考试重点</a>
+            <a href="/exercises/{{ session_id }}" class="btn btn-accent btn-sm">✍️ 习题练习</a>
+            <a href="/game/{{ session_id }}" class="btn btn-accent btn-sm">🎮 连连看</a>
+            <button class="btn btn-sm" style="background:#3370FF;color:white;" onclick="syncToFeishu('knowledge','{{ session_id }}', this)">📤 飞书</button>
+            <a href="/export/knowledge/{{ session_id }}" class="btn btn-secondary btn-sm">📥 导出</a>
+            {% endif %}
+        </div>
+    </div>
+    {% if source and source.error %}
+        <div class="alert alert-error">⚠️ 文件解析失败：{{ source.error }}</div>
+    {% endif %}
+    {% if error %}
+        <div class="alert alert-error">❌ {{ error }}</div>
+    {% endif %}
+</div>
+
+<!-- 处理状态 -->
+{% if status and status.steps %}
+<div class="card">
+    <div class="steps">
+        <div class="step {{ status.steps.parse }}">
+            📄 文件解析
+            {% if status.steps.parse == 'done' %}✅
+            {% elif status.steps.parse == 'running' %}⏳
+            {% elif status.steps.parse == 'failed' %}❌
+            {% endif %}
+        </div>
+        <div class="step {{ status.steps.extract }}">
+            🧠 知识点提取
+            {% if status.steps.extract == 'done' %}✅
+            {% elif status.steps.extract == 'running' %}⏳
+            {% elif status.steps.extract == 'failed' %}❌
+            {% else %}⏳{% endif %}
+        </div>
+        <div class="step {{ status.steps.mindmap }}">
+            🌳 思维导图
+            {% if status.steps.mindmap == 'done' %}✅
+            {% elif status.steps.mindmap == 'running' %}⏳
+            {% elif status.steps.mindmap == 'failed' %}❌
+            {% else %}⏳{% endif %}
+        </div>
+        <div class="step {{ status.steps.exam_focus }}">
+            📝 考试重点
+            {% if status.steps.exam_focus == 'done' %}✅
+            {% elif status.steps.exam_focus == 'running' %}⏳
+            {% elif status.steps.exam_focus == 'failed' %}❌
+            {% else %}⏳{% endif %}
+        </div>
+    </div>
+
+    {% if status.steps.extract == 'failed' and not api_key_configured %}
+    <div class="alert alert-error" style="margin-top: 12px;">
+        🔑 <strong>DeepSeek API Key 未配置</strong> — AI 知识提取需要 API Key 才能运行。
+        <br><br>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('settings-btn').click()">
+            ⚙️ 去配置 API Key
+        </button>
+        <span style="font-size: 13px; color: var(--gray-500); margin-left: 12px;">
+            配置完成后刷新本页即可使用
+        </span>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- 知识点列表 -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div class="card-title">🧠 核心知识点</div>
+            <div class="card-subtitle">
+                {% if knowledge and knowledge.knowledge_points %}
+                    共 {{ knowledge.total }} 个知识点
+                {% elif knowledge and knowledge.raw_text %}
+                    文本格式（待结构化）
+                {% else %}
+                    暂无知识点
+                {% endif %}
+                {% if knowledge and knowledge.parse_error %}
+                    | ⚠️ 部分格式异常
+                {% endif %}
+            </div>
+        </div>
+        {% if knowledge and knowledge.knowledge_points %}
+        <div>
+            <select id="filter-importance" style="padding: 6px 12px; border-radius: 8px; border: 1px solid var(--gray-300); font-size: 14px;">
+                <option value="all">⭐ 全部</option>
+                <option value="high">🔴 核心必考</option>
+                <option value="mid">🟡 重要</option>
+                <option value="low">🟢 了解</option>
+            </select>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if knowledge and knowledge.knowledge_points %}
+    <!-- 结构化知识点卡片 -->
+    <div class="knowledge-grid" id="knowledge-grid">
+        {% for kp in knowledge.knowledge_points %}
+        <div class="knowledge-card" data-importance="{{ kp.importance }}">
+            <div class="kp-name">{{ kp.name }}</div>
+            <div class="kp-desc">{{ kp.description }}</div>
+            <div class="kp-meta">
+                <span class="{% if '⭐⭐⭐' in kp.importance %}importance-high{% elif '⭐⭐' in kp.importance %}importance-mid{% else %}importance-low{% endif %}">
+                    {{ kp.importance }}
+                </span>
+                <span>{{ kp.chapter if kp.chapter else '综合' }}</span>
+                <span>{{ kp.category if kp.category else '其他' }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% elif knowledge and knowledge.raw_text %}
+    <!-- 非结构化文本 -->
+    <div class="exam-content">
+        {{ knowledge.raw_text | replace('\n', '<br>') | safe }}
+    </div>
+
+    {% elif not api_key_configured %}
+    <!-- API Key 未配置，引导用户配置 -->
+    <div class="empty-state">
+        <div class="empty-icon">🔑</div>
+        <h3>需要配置 API Key</h3>
+        <p style="color: var(--gray-400); max-width: 400px; margin: 0 auto;">
+            AI 知识提取需要 DeepSeek API Key 才能工作。
+            点击右上角 ⚙️ 设置 输入你的 API Key 后，
+            再点击「🚀 开始 AI 提取」按钮。
+        </p>
+        <div style="margin-top: 20px;">
+            <button class="btn btn-primary btn-lg" onclick="document.getElementById('settings-btn').click()">
+                ⚙️ 配置 API Key
+            </button>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- 已配置但尚未提取 -->
+    <div class="empty-state">
+        <div class="empty-icon">🧠</div>
+        <h3>等待 AI 提取知识点</h3>
+        <p style="color: var(--gray-400);">
+            文件已解析完成，点击下方按钮开始 AI 分析
+        </p>
+        <div style="margin-top: 20px;">
+            <a href="/knowledge/{{ session_id }}/refresh" class="btn btn-primary btn-lg">🚀 开始 AI 提取</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 重要度筛选
+    const filter = document.getElementById('filter-importance');
+    if (filter) {
+        filter.addEventListener('change', function() {
+            const value = this.value;
+            document.querySelectorAll('.knowledge-card').forEach(card => {
+                const imp = card.dataset.importance || '⭐';
+                if (value === 'all') {
+                    card.style.display = 'block';
+                } else if (value === 'high' && imp.includes('⭐⭐⭐')) {
+                    card.style.display = 'block';
+                } else if (value === 'mid' && imp.includes('⭐⭐') && !imp.includes('⭐⭐⭐')) {
+                    card.style.display = 'block';
+                } else if (value === 'low' && imp === '⭐') {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+    }
+});
+
+function confirmExtract() {
+    return confirm('开始 AI 知识点提取？这需要消耗 API 额度。');
+}
+
+function showApiKeyPrompt() {
+    document.getElementById('settings-btn').click();
+}
+</script>
+{% endblock %}

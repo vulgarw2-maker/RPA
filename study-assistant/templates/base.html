@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}大学生学习助手{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/icons.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/background.js') }}" defer></script>
+    <style>
+    /* SVG 图标样式 */
+    .svg-icon { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
+    .svg-icon svg { display: block; }
+    /* 导航栏图标 */
+    .navbar-brand .logo-icon svg { width: 20px; height: 20px; }
+    .navbar-menu a svg { width: 16px; height: 16px; margin-right: 2px; }
+    /* 按钮图标 */
+    .btn svg { width: 16px; height: 16px; }
+    .btn-lg svg { width: 18px; height: 18px; }
+    .btn-sm svg { width: 14px; height: 14px; }
+    /* 标题图标 */
+    .card-title svg, h3 svg { width: 18px; height: 18px; }
+    /* 状态图标 */
+    .step svg { width: 14px; height: 14px; }
+    /* 空状态图标 */
+    .empty-icon svg { width: 48px; height: 48px; }
+    /* Emoji 在 SVG 替换前的回退 */
+    .svg-icon { margin: 0 1px; }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- 背景动画由 background.js 动态生成 -->
+
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <div class="logo-icon">🎓</div>
+            <span>学习助手</span>
+        </a>
+        <div class="navbar-menu">
+            {% if session_id %}
+                <a href="/knowledge/{{ session_id }}" class="{% if active_page == 'knowledge' %}active{% endif %}">📋 知识点</a>
+                <a href="/mindmap/{{ session_id }}" class="{% if active_page == 'mindmap' %}active{% endif %}">🧠 思维导图</a>
+                <a href="/exam_focus/{{ session_id }}" class="{% if active_page == 'exam_focus' %}active{% endif %}">📝 考试重点</a>
+                <a href="/exercises/{{ session_id }}" class="{% if active_page == 'exercises' %}active{% endif %}">✍️ 习题练习</a>
+                <a href="/game/{{ session_id }}" class="{% if active_page == 'game' %}active{% endif %}">🎮 连连看</a>
+            {% endif %}
+            <a href="/">🏠 首页</a>
+            <a href="#" id="settings-btn">⚙️ 设置</a>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- 设置弹窗 -->
+    <div class="modal-overlay" id="settings-modal">
+        <div class="modal-box" style="max-width: 520px;">
+            <h2>⚙️ 设置</h2>
+
+            <div class="settings-section" style="margin-bottom: 20px;">
+                <h3 style="font-size: 15px; color: var(--gray-700); margin-bottom: 12px;">🤖 DeepSeek API</h3>
+                <label style="font-size: 14px; font-weight: 500; display: block; margin-bottom: 6px;">
+                    API Key
+                </label>
+                <input type="password" id="api-key-input" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+                <p style="font-size: 12px; color: var(--gray-400); margin-top: 4px;">
+                    用于 AI 知识点提取、习题生成、批改分析
+                </p>
+            </div>
+
+            <hr style="border: none; border-top: 1px solid var(--gray-200); margin: 16px 0;">
+
+            <div class="settings-section" style="margin-bottom: 20px;">
+                <h3 style="font-size: 15px; color: var(--gray-700); margin-bottom: 12px;">📤 飞书多维表格</h3>
+                <label style="font-size: 14px; font-weight: 500; display: block; margin-bottom: 6px;">
+                    App ID
+                </label>
+                <input type="text" id="feishu-app-id" placeholder="cli_xxxxxxxxxxxx" style="margin-bottom: 12px;">
+                <label style="font-size: 14px; font-weight: 500; display: block; margin-bottom: 6px;">
+                    App Secret
+                </label>
+                <input type="password" id="feishu-app-secret" placeholder="输入 App Secret">
+                <p style="font-size: 12px; color: var(--gray-400); margin-top: 4px;">
+                    在 <a href="https://open.feishu.cn" target="_blank" style="color: var(--primary);">飞书开放平台</a>
+                    创建自建应用 → 权限管理开通 bitable:app → 凭证与基础信息获取
+                </p>
+                <div id="feishu-status" style="font-size: 13px; margin-top: 8px; display: none;"></div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-secondary modal-close">取消</button>
+                <button class="btn btn-primary" id="save-all-btn">💾 保存所有配置</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

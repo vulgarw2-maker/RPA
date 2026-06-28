@@ -1,0 +1,11 @@
+__pycache__/  
+*.pyc  
+.env  
+uploads/  
+data/  
+*.log 
+server_log.txt  
+test.txt  
+app_output.log  
+start.bat  
+create_shortcut.vbs 

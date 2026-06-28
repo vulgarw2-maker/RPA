@@ -1,0 +1,20 @@
+# Render 部署配置文件
+# https://render.com  →  New Web Service  →  Connect this repo
+
+services:
+  - type: web
+    name: study-assistant
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app -b 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: FEISHU_APP_ID
+        sync: false
+      - key: FEISHU_APP_SECRET
+        sync: false
+      - key: FEISHU_BITABLE_TOKEN
+        sync: false
